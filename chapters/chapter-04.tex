@@ -215,12 +215,10 @@ Para un par superviviente con diferencia \(\delta_j\) en el fragmento activo \(j
 Sustituyendo en la Ecuación~\ref{eq:sn},
 \begin{equation}
  S/N=\frac{2^{8}\cdot\frac{27}{1024}}{\frac{64}{9}\cdot\frac{9}{16\,384}}=1728.
- \label{eq:sn-valor}
 \end{equation}
 Una relación señal/ruido tan alta indica que el candidato correcto se separa con claridad de los incorrectos con pocos pares correctos \citep{biham1991}. Si se usa la tasa efectiva \(\beta_{\mathrm{ef}}\approx5{,}3\cdot10^{-3}\), la relación se reduce a
 \begin{equation}
  S/N_{\mathrm{ef}}=\frac{2^{8}\cdot\frac{27}{1024}}{\frac{64}{9}\cdot 5{,}3\cdot10^{-3}}\approx 180,
- \label{eq:sn-ef}
 \end{equation}
 que sigue siendo suficientemente alta para la instancia. La Tabla~\ref{tab:estadistica} recoge las magnitudes esperadas para dos valores de \(N\). Con \(N=5000\), el valor usado por \citet{heys2002}, se esperan unos 132 pares correctos y, con la tasa idealizada, menos de 3 pares incorrectos supervivientes; la evaluación experimental encuentra alrededor de 25 pares incorrectos adicionales, coherentes con \(\beta_{\mathrm{ef}}\).
 
@@ -274,7 +272,7 @@ Auxiliares & \(a\) & Comparador y descomposición de puertas multicontroladas \\
 \label{tab:registros}
 \end{table}
 
-Sin optimizar, el oráculo requiere \(34+a\) qubits lógicos para \(N=5000\). Con un comparador de acarreo \citep{cuccaro2004} y la reutilización de los registros de trabajo como auxiliares limpios, se estima \(a\le 10\), es decir, un total del orden de 35 a 45 qubits. Este tamaño supera el límite del requisito RNF3, por lo que la simulación exacta se hace sobre una versión reducida que ataca un único fragmento (\(b=4\)): con 4 qubits de candidatos, 8 de trabajo, 1 indicador, un contador de \(m\) qubits y el qubit de resultado, la versión reducida necesita \(14+m+a\) qubits. Para \(m=8\) y \(a=6\), el total es de 28 qubits, dentro del límite de 30.
+Sin optimizar, el oráculo requiere \(34+a\) qubits lógicos para \(N=5000\). Con un comparador de acarreo \citep{cuccaro2004} y la reutilización de los registros de trabajo como auxiliares limpios, se estima \(a\le 10\), es decir, un total de entre 34 y 44 qubits. Este tamaño supera el límite del requisito RNF3, por lo que la simulación exacta se hace sobre una versión reducida que ataca un único fragmento (\(b=4\)): con 4 qubits de candidatos, 8 de trabajo, 1 indicador, un contador de \(m\) qubits y el qubit de resultado, la versión reducida necesita \(14+m+a\) qubits. Para \(m=8\) y \(a=6\), el total es de 28 qubits, dentro del límite de 30.
 
 \subsection{Algoritmo del oráculo}
 
@@ -370,7 +368,7 @@ Clásica sin filtro & \(N\,2^b\) & \(1{,}28\cdot 10^6\) evaluaciones clásicas \
 Clásica con filtro y contadores & \(N+N'\,2^b\) & \(5000+41\,216\) evaluaciones clásicas \\
 Clásica con filtro y DDT inversa & \(N+\approx 9N'\) & \(5000+\approx 1449\) consultas a tabla \\
 Dürr--Høyer & \(N+22{,}5\sqrt{2^b}\cdot 2N'\) & \(5000\) clásicas \(+\le 115\,920\) reversibles \\
-Grover con umbral (\(M=1\)) & \(N+\frac{\pi}{4}\sqrt{2^b}\cdot 2N'\) & \(5000\) clásicas \(+\approx 3864\) reversibles \\
+Grover con umbral (\(M=1\)) & \(N+\left\lfloor\frac{\pi}{4}\sqrt{2^b}\right\rfloor\cdot 2N'\) & \(5000\) clásicas \(+\approx 3864\) reversibles \\
 Grover sobre la clave completa & \(\frac{\pi}{4}2^{\kappa/2}\), \(\kappa=80\) & \(\approx 8{,}6\cdot 10^{11}\) cifrados reversibles \\
 \hline
 \end{tabular}

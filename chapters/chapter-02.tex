@@ -24,7 +24,6 @@ El criptoanálisis diferencial proporciona el modelo estadístico que sustenta l
 El criptoanálisis diferencial, introducido por \citet{biham1991}, estudia cómo se propaga una diferencia entre dos entradas a través del cifrador. Para diferencias XOR se escribe \(\Delta X=X\oplus X'\). La adición de subclave no altera la diferencia, porque \((X\oplus k)\oplus(X'\oplus k)=\Delta X\), y la capa lineal la transforma de forma determinista. Toda la incertidumbre procede de las S-cajas. Para una S-caja \(S\) de \(m\) bits, la tabla de distribución de diferencias (DDT) recoge
 \begin{equation}
  \mathrm{DDT}_S[\Delta x][\Delta y]=\#\{x\in\{0,1\}^m : S(x)\oplus S(x\oplus\Delta x)=\Delta y\},
- \label{eq:ddt}
 \end{equation}
 de modo que la probabilidad de la transición \(\Delta x\to\Delta y\) es \(\mathrm{DDT}_S[\Delta x][\Delta y]/2^m\). La DDT de una S-caja biyectiva cumple que la fila y la columna correspondientes a la diferencia nula contienen un único valor no nulo, igual a \(2^m\), y que la suma de cada fila es \(2^m\). Estas propiedades se utilizan en el Anexo~\ref{app:derivaciones} para comprobar los cálculos de la instancia.
 
@@ -61,7 +60,6 @@ La versión cuántica requiere representar los candidatos como estados, evaluar 
 Un qubit es un sistema cuántico cuyo estado puro es un vector unitario de un espacio de Hilbert complejo de dimensión dos, \(\ket{\psi}=a_0\ket{0}+a_1\ket{1}\) con \(|a_0|^2+|a_1|^2=1\). Un registro de \(b\) qubits vive en el producto tensorial \((\mathbb{C}^2)^{\otimes b}\cong\mathbb{C}^{2^b}\), con base computacional \(\{\ket{k}:k\in\{0,1\}^b\}\). Aplicar la puerta de Hadamard a cada qubit de \(\ket{0}^{\otimes b}\) prepara la superposición uniforme
 \begin{equation}
  \ket{s}=H^{\otimes b}\ket{0}^{\otimes b}=\frac{1}{\sqrt{2^b}}\sum_{k\in\{0,1\}^b}\ket{k},
- \label{eq:uniforme}
 \end{equation}
 que representa simultáneamente todos los candidatos de subclave. La medida en la base computacional devuelve \(k\) con probabilidad igual al cuadrado del módulo de su amplitud, de modo que un algoritmo de búsqueda debe concentrar la amplitud en los candidatos deseados antes de medir \citep{nielsen2010}.
 
@@ -78,15 +76,14 @@ Calcular \(g\) de forma reversible exige, en general, registros auxiliares que a
 La descomputación tiene una consecuencia directa sobre el modelo de costes: el coste de una llamada al oráculo no es el de calcular la función, sino aproximadamente el doble. Además, la profundidad del circuito aumenta porque la descomputación no puede solaparse con el cálculo si se reutilizan los mismos registros. En el diseño de la Sección~\ref{sec:oraculo} se explicita este factor y se contabiliza de forma separada para el cálculo y para la limpieza.
 
 \section{Búsqueda cuántica}
-\label{sec:busqueda}
 
 Los métodos de búsqueda cuántica concentran la probabilidad de medida en los elementos que satisfacen una condición o destacan según una puntuación. Esta sección presenta las herramientas que se emplean para construir la estrategia de recuperación.
 
 \subsection{Algoritmo de Grover y amplificación de amplitud}
 
-Sea \(g:\{0,1\}^b\to\{0,1\}\) con \(M\) soluciones. El algoritmo de Grover parte de \(\ket{s}\) y aplica repetidamente el operador \(G=D\,O_g\), donde \(O_g\) es el oráculo de fase y \(D=2\ket{s}\bra{s}-I\) la reflexión respecto de \(\ket{s}\) \citep{grover1996}. Si \(\sin^2\theta=M/2^b\), tras \(t\) iteraciones la probabilidad de medir una solución es \(\sin^2((2t+1)\theta)\), que se acerca a uno para \(t\approx\frac{\pi}{4}\sqrt{2^b/M}\). \citet{bbbv1997} demostraron que ningún algoritmo cuántico puede resolver la búsqueda no estructurada con menos de \(\Omega(\sqrt{2^b})\) consultas, y \citet{zalka1999} probó que Grover es exactamente óptimo y que su paralelización en \(P\) procesadores solo reduce el número de iteraciones secuenciales en un factor \(\sqrt{P}\). Cuando \(M\) es desconocido, el algoritmo de \citet{bbht1998} elige el número de iteraciones de forma aleatoria y creciente y encuentra una solución con \(O(\sqrt{2^b/M})\) consultas esperadas.
+Sea \(g:\{0,1\}^b\to\{0,1\}\) con \(M\) soluciones. El algoritmo de Grover parte de \(\ket{s}\) y aplica repetidamente el operador \(G=D\,O_g\), donde \(O_g\) es el oráculo de fase y \(D=2\ket{s}\bra{s}-I\) la reflexión respecto de \(\ket{s}\) \citep{grover1996}. Si \(\sin^2\vartheta=M/2^b\), tras \(t\) iteraciones la probabilidad de medir una solución es \(\sin^2((2t+1)\vartheta)\), que se acerca a uno para \(t\approx\frac{\pi}{4}\sqrt{2^b/M}\). \citet{bbbv1997} demostraron que ningún algoritmo cuántico puede resolver la búsqueda no estructurada con menos de \(\Omega(\sqrt{2^b})\) consultas, y \citet{zalka1999} probó que Grover es exactamente óptimo y que su paralelización en \(P\) procesadores solo reduce el número de iteraciones secuenciales en un factor \(\sqrt{P}\). Cuando \(M\) es desconocido, el algoritmo de \citet{bbht1998} elige el número de iteraciones de forma aleatoria y creciente y encuentra una solución con \(O(\sqrt{2^b/M})\) consultas esperadas.
 
-La fórmula de la probabilidad de éxito permite elegir el número de iteraciones cuando \(M\) se conoce. Si \(M=1\) y \(2^b=16\), \(\theta=\arcsin(1/4)\approx0{,}2527\) y \(t=3\) produce una probabilidad \(\sin^2(7\theta)\approx0{,}961\). Si \(M=1\) y \(2^b=256\), \(\theta=\arcsin(1/16)\approx0{,}0625\) y \(t=12\) produce una probabilidad superior a \(0{,}9999\). Estos valores se utilizan en el diseño de la búsqueda con umbral del Capítulo~\ref{chap:desarrollo}.
+La fórmula de la probabilidad de éxito permite elegir el número de iteraciones cuando \(M\) se conoce. Si \(M=1\) y \(2^b=16\), \(\vartheta=\arcsin(1/4)\approx0{,}2527\) y \(t=3\) produce una probabilidad \(\sin^2(7\vartheta)\approx0{,}961\). Si \(M=1\) y \(2^b=256\), \(\vartheta=\arcsin(1/16)\approx0{,}0625\) y \(t=12\) produce una probabilidad superior a \(0{,}9999\). Estos valores se utilizan en el diseño de la búsqueda con umbral del Capítulo~\ref{chap:desarrollo}.
 
 \citet{bhmt2002} generalizaron el método a la \emph{amplificación de amplitud}: dado cualquier algoritmo \(\mathcal{A}\) que produce una solución con probabilidad \(a\), basta con \(O(1/\sqrt{a})\) repeticiones de \(\mathcal{A}\) y de su inverso, en lugar de las \(O(1/a)\) clásicas. Este resultado es el que permite acelerar la búsqueda de pares correctos en el criptoanálisis diferencial cuántico (Sección~\ref{sec:estado}).
 
@@ -184,6 +181,7 @@ Símbolo & Significado \\
 \(\alpha\) & Número medio de candidatos sugeridos por un par filtrado \\
 \(A(k)\) & Puntuación del candidato \(k\) \\
 \(\theta\) & Umbral de la búsqueda de Grover con umbral \\
+\(\vartheta\) & Ángulo de la búsqueda de Grover \\
 \(m\) & Número de qubits del contador reversible \\
 \(\kappa\) & Longitud de la clave completa, en bits \\
 \hline

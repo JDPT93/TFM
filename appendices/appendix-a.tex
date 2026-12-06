@@ -8,7 +8,6 @@ Este anexo recoge, con el detalle que exigiría una verificación manual, los c�
 Para una S-caja biyectiva \(S:\{0,1\}^4\to\{0,1\}^4\), la entrada \(\mathrm{DDT}_S[\Delta x][\Delta y]\) cuenta el número de valores de entrada \(x\) tales que \(S(x)\oplus S(x\oplus\Delta x)=\Delta y\):
 \begin{equation}
  \mathrm{DDT}_S[\Delta x][\Delta y]=\#\{x\in\{0,1\}^4 : S(x)\oplus S(x\oplus\Delta x)=\Delta y\}.
- \label{eq:ddt-def}
 \end{equation}
 La Tabla~\ref{tab:ddt} muestra la DDT completa de la S-caja de la Tabla~\ref{tab:sbox}. Las filas corresponden a la diferencia de entrada \(\Delta x\) y las columnas a la diferencia de salida \(\Delta y\), ambas en hexadecimal.
 
@@ -42,7 +41,7 @@ F & 0 & 2 & 0 & 0 & 6 & 0 & 0 & 0 & 0 & 4 & 0 & 2 & 0 & 0 & 2 & 0 \\
 \label{tab:ddt}
 \end{table}
 
-La tabla satisface las dos propiedades que se usan en la memoria. La fila y la columna de diferencia nula contienen un único valor igual a \(16\), porque \(S\) es biyectiva. La suma de cada fila es \(2^4=16\), porque para cada \(\Delta x\) los \(16\) valores de \(x\) se reparten entre las diferencias de salida. Además, la DDT es simétrica en el sentido de que \(\mathrm{DDT}[\Delta x][\Delta y]=\mathrm{DDT}[\Delta y][\Delta x]\), propiedad que no se emplea en el ataque pero sirve como comprobación.
+La tabla satisface las dos propiedades que se usan en la memoria. La fila y la columna de diferencia nula contienen un único valor igual a \(16\), porque \(S\) es biyectiva. La suma de cada fila es \(2^4=16\), porque para cada \(\Delta x\) los \(16\) valores de \(x\) se reparten entre las diferencias de salida. La DDT no es simétrica en general: por ejemplo, \(\mathrm{DDT}[\texttt{B}][\texttt{2}]=8\) mientras que \(\mathrm{DDT}[\texttt{2}][\texttt{B}]=0\). Por tanto, la comprobación de la tabla se apoya en el tamaño de las filas y en la coincidencia con el cálculo directo, no en una propiedad de simetría.
 
 Las filas que intervienen en la característica son la \(\texttt{B}\), la \(\texttt{4}\) y la \(\texttt{2}\), y la fila \(\texttt{6}\) que define el filtro. Sus entradas no nulas son:
 {\small
@@ -56,14 +55,13 @@ De la fila \(\texttt{6}\) se deduce que el conjunto de salidas compatibles con l
 
 \section{Probabilidad de la característica}
 
-La característica de la Tabla~\ref{tab:caracteristica} activa tres S-cajas en las rondas 1 a 3, con transiciones \(\texttt{B}\to\texttt{2}\), \(\texttt{4}\to\texttt{6}\) y dos copias de \(\texttt{2}\to\texttt{5}\). Bajo la hipótesis de que las rondas son independientes (cifrador de Markov), la probabilidad de la característica es el producto de las probabilidades de cada transición, cada una igual a la entrada de la DDT dividida por \(2^4=16\):
+La característica de la Tabla~\ref{tab:caracteristica} activa cuatro S-cajas a lo largo de las rondas 1 a 3 (una en la ronda 1, una en la ronda 2 y dos en la ronda 3), con transiciones \(\texttt{B}\to\texttt{2}\), \(\texttt{4}\to\texttt{6}\) y dos copias de \(\texttt{2}\to\texttt{5}\). Bajo la hipótesis de que las rondas son independientes (cifrador de Markov), la probabilidad de la característica es el producto de las probabilidades de cada transición, cada una igual a la entrada de la DDT dividida por \(2^4=16\):
 {\small
 \begin{equation}
  p=\frac{\mathrm{DDT}[\texttt{B}][\texttt{2}]}{16}\cdot\frac{\mathrm{DDT}[\texttt{4}][\texttt{6}]}{16}\cdot\left(\frac{\mathrm{DDT}[\texttt{2}][\texttt{5}]}{16}\right)^2
  =\frac{8}{16}\cdot\frac{6}{16}\cdot\left(\frac{6}{16}\right)^2
  =\frac{8\cdot6\cdot6\cdot6}{16^4}
  =\frac{1728}{65\,536}=\frac{27}{1024}.
- \label{eq:ddt-p}
 \end{equation}}
 El valor decimal es \(p\approx0{,}02637\), es decir, \(p\approx2^{-5{,}25}\), y el número medio de pares por cada par correcto es \(1/p=1024/27\approx37{,}9\).
 
@@ -72,7 +70,6 @@ El valor decimal es \(p\approx0{,}02637\), es decir, \(p\approx2^{-5{,}25}\), y 
 Para un par incorrecto se supone que la diferencia de texto cifrado \(\Delta C\) es uniforme sobre \(\{0,1\}^{16}\) (hipótesis S2). El filtro de la Ecuación~\ref{eq:filtro} exige que los fragmentos \(1\) y \(3\) sean nulos, lo que fija \(8\) bits y tiene probabilidad \(2^{-8}\), y que los fragmentos \(2\) y \(4\) pertenezcan a \(\mathcal{Y}\), de tamaño \(6\), lo que tiene probabilidad \((6/16)^2\) por ser independientes entre sí. Por tanto,
 \begin{equation}
  \beta=2^{-8}\left(\frac{6}{16}\right)^2=\frac{1}{256}\cdot\frac{36}{256}=\frac{36}{65\,536}=\frac{9}{16\,384}\approx5{,}49\cdot10^{-4}.
- \label{eq:ddt-beta}
 \end{equation}
 El número esperado de pares supervivientes es \(N'\approx N(p+\beta)\). Para \(N=5000\):
 \begin{equation}
@@ -102,7 +99,6 @@ es decir, \(3^2=9\) candidatos por par correcto.
 La relación señal/ruido de una característica diferencial se define como el cociente entre la probabilidad de que el candidato correcto reciba un voto y la probabilidad de que lo reciba un candidato incorrecto. Con \(b\) bits de subclave, \(2^b\) candidatos y un par correcto por cada \(1/p\) pares:
 \begin{equation}
  S/N=\frac{p\cdot2^b}{\alpha\cdot\beta}.
- \label{eq:ddt-sn}
 \end{equation}
 Sustituyendo los valores de la instancia (\(b=8\), \(p=27/1024\), \(\alpha=64/9\), \(\beta=9/16\,384\)):
 \begin{equation}
@@ -121,7 +117,6 @@ valor que se redondea a \(180\) en la Tabla~\ref{tab:estadistica}. La relación 
 El contador reversible almacena la puntuación \(A(k)\), que puede tomar cualquier valor entero entre \(0\) y \(N'\). Para representar todos ellos en binario se necesitan
 \begin{equation}
  m=\left\lceil\log_2(N'+1)\right\rceil
- \label{eq:ddt-m}
 \end{equation}
 bits. Para \(N'=135\) (predicción idealizada con \(N=5000\)), \(m=\lceil\log_2 136\rceil=\lceil7{,}09\rceil=8\); para el valor empírico \(N'=161\), \(m=\lceil\log_2 162\rceil=\lceil7{,}34\rceil=8\). Para la versión reducida con \(N=1000\), \(N'\approx32\) y \(m=\lceil\log_2 33\rceil=6\). Estos valores coinciden con los de la Tabla~\ref{tab:recursos-teoricos}.
 

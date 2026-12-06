@@ -321,7 +321,7 @@ def distribution_b4(n, seeds):
         d = trial_b4(s, n)
         correct_scores.append(d["target_score"])
         incorrect_scores.extend(v for k, v in enumerate(d["scores"]) if k != d["target"])
-    bins = [(0, 0), (1, 20), (21, 40), (41, 60), (61, 80), (81, 100), (101, 140)]
+    bins = [(0, 20), (21, 40), (41, 60), (61, 80), (81, 100), (101, 120), (121, 140), (141, 180)]
     hist_c = []
     hist_i = []
     for lo, hi in bins:
@@ -350,10 +350,11 @@ def main():
     dist = distribution_b4(5000, seeds)
     print("DIST_B4_5000", {k: v for k, v in dist.items() if k not in ("correct_scores", "incorrect_scores")})
     print("CORRECT_SCORES", dist["correct_scores"])
-    for m in (5, 8):
-        print("RESOURCES_M", m, oracle_resources(135, m, gate))
-    print("RESOURCES_N1000_M5", oracle_resources(27, 5, gate))
-    print("RESOURCES_N5000_M8", oracle_resources(135, 8, gate))
+    # N' de las configuraciones de tab:eval-recursos: 32 es el redondeo de
+    # Np=31,6 para N=1000, 161 la media empirica y 185 el maximo observado.
+    print("RESOURCES_N1000_M6", oracle_resources(32, 6, gate))
+    print("RESOURCES_N5000_M8", oracle_resources(161, 8, gate))
+    print("RESOURCES_MAX_M8", oracle_resources(185, 8, gate))
     print("DIRECT_B4", trial_b4(7, 5000))
     print("DIRECT_B8", trial_b8(7, 5000))
 

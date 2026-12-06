@@ -6,7 +6,6 @@ La criptografía simétrica protege la confidencialidad y la integridad de la in
 Esa recomendación supone que la búsqueda exhaustiva es el mejor ataque cuántico posible contra un cifrador simétrico. La literatura reciente ha mostrado que no siempre es así. Los ataques basados en el algoritmo de Simon rompen construcciones simétricas concretas cuando el adversario puede consultar el cifrador en superposición \citep{kuwakado2010,kaplan2016simon}, y las técnicas clásicas de criptoanálisis estadístico, como el criptoanálisis diferencial \citep{biham1991} y el lineal \citep{matsui1994}, admiten versiones cuánticas cuyo coste puede ser inferior al de la búsqueda de Grover sobre la clave completa \citep{kaplan2016diff,zhou2019}. Determinar qué parte de un ataque clásico se acelera, bajo qué modelo de adversario y con qué coste total es, por tanto, una cuestión abierta y relevante para dimensionar la seguridad poscuántica de los cifradores simétricos.
 
 \section{Motivación}
-\label{sec:motivacion}
 
 Este Trabajo se centra en una etapa concreta del criptoanálisis diferencial: la recuperación de una subclave parcial de la última ronda mediante el conteo de pares que satisfacen una condición diferencial. Clásicamente, el atacante descifra parcialmente la última ronda con cada candidato de subclave y asigna a cada uno una puntuación igual al número de pares compatibles con la diferencia esperada; el candidato mejor puntuado se toma como la subclave correcta \citep{biham1991,heys2002}. La búsqueda del candidato de puntuación máxima es una búsqueda de un extremo sobre una tabla no ordenada, que el algoritmo de Dürr y Høyer resuelve con un número de consultas proporcional a la raíz cuadrada del tamaño de la tabla \citep{durr1996}.
 
@@ -39,7 +38,6 @@ La hipótesis de trabajo es que, en el modelo Q1 con datos cableados, el coste t
 La contribución esperada del Trabajo es triple. En primer lugar, se diseña un oráculo reversible para la función de puntuación, con sus registros, su procedimiento de descomputación y una estimación de qubits lógicos y de puertas. En segundo lugar, se construye un modelo de costes homogéneo que compara el ataque clásico con contadores, la búsqueda de Dürr--Høyer, la búsqueda de Grover con umbral y la referencia de Grover sobre la clave completa. En tercer lugar, se implementa y simula una versión reducida del ataque, se miden la distribución de puntuaciones y la tasa de recuperación, y se identifican los parámetros (\(b\), \(N\), tasa de filtrado y modelo de acceso) que determinan si existe ventaja.
 
 \section{Estructura del trabajo}
-\label{sec:estructura}
 
 El Capítulo~\ref{chap:contexto} presenta el contexto teórico y el estado de la técnica del criptoanálisis cuántico de cifradores simétricos. Se revisan las nociones de cifrador por bloques, criptoanálisis diferencial, computación cuántica reversible, búsqueda de Grover, conteo cuántico y búsqueda de extremos, así como los modelos de adversario Q1 y Q2. El capítulo termina con un análisis crítico de los trabajos revisados y con la identificación de las carencias que aborda esta memoria.
 
