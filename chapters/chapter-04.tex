@@ -1,9 +1,9 @@
-\chapter{Contexto y estado de la cuestión}
-\label{chap:requisitos}
+\chapter{Desarrollo del trabajo}
+\label{chap:desarrollo}
 
-Este capítulo fija la instancia criptográfica sobre la que se trabaja, el modelo de adversario y de acceso a los datos, y los requisitos que debe cumplir la solución. Todas las magnitudes numéricas se derivan de la DDT de la S-caja y pueden comprobarse a mano.
+Este capítulo desarrolla la solución completa. La Sección~\ref{sec:instancia} caracteriza la instancia criptográfica; la Sección~\ref{sec:modelo} fija el modelo de adversario y de acceso a los datos; la Sección~\ref{sec:requisitos} enumera los requisitos; la Sección~\ref{sec:supuestos} recoge los supuestos, las hipótesis y los límites; la Sección~\ref{sec:clasico} describe el ataque clásico de referencia; la Sección~\ref{sec:estadistica} deriva las magnitudes estadísticas; la Sección~\ref{sec:oraculo} diseña el oráculo reversible; la Sección~\ref{sec:busqueda-q} plantea las estrategias de búsqueda; la Sección~\ref{sec:costes} construye el modelo de costes; y la Sección~\ref{sec:resultados-prelim} resume los resultados analíticos.
 
-\section{Instancia criptográfica}
+\section{Caracterización del problema}
 \label{sec:instancia}
 
 La instancia elegida debe permitir comprobar los cálculos del ataque de forma independiente y, a la vez, definir con precisión qué fragmentos de subclave se intentan recuperar. En las subsecciones siguientes se especifican el cifrador, la característica diferencial y el filtro aplicado.
@@ -20,11 +20,18 @@ Se utiliza la SPN de \citet{heys2002}. El bloque es de \(n=16\) bits y se divide
 \(S(x)\) & E & 4 & D & 1 & 2 & F & B & 8 & 3 & A & 6 & C & 5 & 9 & 0 & 7 \\
 \hline
 \end{tabular}
-\caption[S-caja del cifrador de Heys]{S-caja de 4 bits del cifrador, en notación hexadecimal. Fuente: \cite{heys2002}.}
+\caption[S-caja del cifrador de Heys]{S-caja de 4 bits del cifrador, en notación hexadecimal. Fuente: \citet{heys2002}.}
 \label{tab:sbox}
 \end{table}
 
 La elección de esta instancia responde a tres criterios. Es un cifrador publicado y ampliamente utilizado como referencia didáctica, lo que facilita la verificación independiente. Su tamaño permite calcular de forma exacta la DDT y las probabilidades del ataque. Y el número de bits de subclave atacados, \(b=8\), coincide con el rango en el que la constante de Dürr--Høyer resulta determinante (Sección~\ref{sec:resultados-prelim}).
+
+La permutación se define formalmente como sigue. Si el estado se escribe como cuatro fragmentos \(x_0,x_1,x_2,x_3\) de 4 bits, la permutación \(\pi\) envía el bit \(i\) del fragmento \(j\) al bit \(j\) del fragmento \(i\). En notación entera, si \(x=\sum_{i=0}^{15}x_i2^i\), entonces
+\begin{equation}
+ \pi(x)=\sum_{i=0}^{15}x_i\,2^{\,4(i\bmod 4)+\lfloor i/4\rfloor}.
+ \label{eq:permutacion}
+\end{equation}
+Esta definición coincide con la utilizada en la implementación de referencia del Anexo~\ref{app:codigo} y permite comprobar la propagación de la característica sin ambigüedad.
 
 \subsection{Característica diferencial}
 
@@ -42,7 +49,7 @@ Ronda & \(\Delta U_r\) (entrada S-cajas) & S-cajas activas & \(\Delta V_r\) (sal
 4 & \texttt{0606} & \(S_{42}, S_{44}\) & --- & --- \\
 \hline
 \end{tabular}
-\caption[Característica diferencial de tres rondas]{Propagación de la característica diferencial. \(S_{rj}\) denota la S-caja \(j\) de la ronda \(r\). Fuente: elaboración propia a partir de \cite{heys2002}.}
+\caption[Característica diferencial de tres rondas]{Propagación de la característica diferencial. \(S_{rj}\) denota la S-caja \(j\) de la ronda \(r\), con numeración de izquierda a derecha sobre el bloque. Fuente: elaboración propia a partir de \citet{heys2002}.}
 \label{tab:caracteristica}
 \end{table}
 
@@ -51,20 +58,49 @@ La probabilidad de la característica es
  p=\frac{8}{16}\cdot\frac{6}{16}\cdot\left(\frac{6}{16}\right)^2=\frac{27}{1024}\approx 0{,}0264\approx 2^{-5{,}25},
  \label{eq:p}
 \end{equation}
-de modo que, en promedio, uno de cada \(1/p\approx 38\) pares es correcto. La probabilidad del diferencial \(\texttt{0B00}\to\texttt{0606}\) es mayor o igual que \(p\), porque otras características pueden contribuir; la evaluación experimental medirá su valor efectivo.
+de modo que, en promedio, uno de cada \(1/p\approx 38\) pares es correcto. La probabilidad del diferencial \(\texttt{0B00}\to\texttt{0606}\) es mayor o igual que \(p\), porque otras características pueden contribuir; la evaluación experimental mide su valor efectivo.
 
 \subsection{Subclave objetivo y filtro}
 
-La diferencia \(\Delta U_4=\texttt{0606}\) activa las S-cajas 2 y 4 de la última ronda. El ataque recupera los 8 bits de \(K_5\) que se suman a sus salidas, de modo que \(b=8\) y hay \(2^8=256\) candidatos. Para un par correcto, las S-cajas 1 y 3 de la última ronda son inactivas, y como la adición de \(K_5\) no altera las diferencias, los fragmentos 1 y 3 de \(\Delta C\) deben ser nulos. Además, los fragmentos 2 y 4 de \(\Delta C\) deben ser salidas posibles de la S-caja para la entrada \(\texttt{6}\). La fila 6 de la DDT tiene entradas no nulas exactamente en las salidas \(\{\texttt{3},\texttt{5},\texttt{C},\texttt{D},\texttt{E},\texttt{F}\}\), con valores \(4,4,2,2,2,2\).
+La diferencia \(\Delta U_4=\texttt{0606}\) activa las S-cajas 2 y 4 de la última ronda, con la numeración de la Tabla~\ref{tab:caracteristica}. El ataque recupera los 8 bits de \(K_5\) que se suman a sus salidas, de modo que \(b=8\) y hay \(2^8=256\) candidatos. Para un par correcto, las S-cajas 1 y 3 de la última ronda son inactivas, y como la adición de \(K_5\) no altera las diferencias, los fragmentos 1 y 3 de \(\Delta C\) deben ser nulos. Además, los fragmentos 2 y 4 de \(\Delta C\) deben ser salidas posibles de la S-caja para la entrada \(\texttt{6}\). La fila 6 de la DDT tiene entradas no nulas exactamente en las salidas \(\{\texttt{3},\texttt{5},\texttt{C},\texttt{D},\texttt{E},\texttt{F}\}\), con valores \(4,4,2,2,2,2\).
+
+El filtro se aplica antes de conocer la subclave y, por tanto, puede implementarse en tiempo clásico sobre los textos cifrados. Su función es doble: descartar pares que no pueden ser compatibles con ningún candidato y reducir el número de pares que el oráculo cuántico debe procesar. La condición de filtro se escribe
+\begin{equation}
+ \mathrm{filtro}(C,C')=\bigl[\Delta C_1=0\bigr]\wedge\bigl[\Delta C_3=0\bigr]\wedge\bigl[\Delta C_2\in\mathcal{Y}\bigr]\wedge\bigl[\Delta C_4\in\mathcal{Y}\bigr],
+ \label{eq:filtro}
+\end{equation}
+donde \(\mathcal{Y}=\{\texttt{3},\texttt{5},\texttt{C},\texttt{D},\texttt{E},\texttt{F}\}\).
 
 \section{Modelo de adversario y de acceso a los datos}
 \label{sec:modelo}
 
 El modelo principal del Trabajo es el \textbf{modelo Q1}: el adversario obtiene \(N\) pares de textos claros elegidos y sus cifrados mediante consultas clásicas, y dispone de un ordenador cuántico ideal, sin ruido, para procesarlos. Se elige Q1 porque es el escenario realista para un adversario que no controla la implementación del cifrador y porque, en él, la única fase del ataque diferencial que admite aceleración cuántica es el procesamiento de los pares y la búsqueda de la subclave.
 
-Dentro de Q1, los pares que superan el filtro se \textbf{cablean en el oráculo} como constantes clásicas: cada bit del texto cifrado determina si se aplica o no una puerta \(X\) sobre el registro de candidatos. Este modelo no requiere QRAM, por lo que su coste es directamente contabilizable en puertas, a cambio de que cada llamada al oráculo recorra secuencialmente todos los pares. El modelo con QRAM y conteo cuántico, que corresponde al planteamiento de \citet{zhou2019}, y el modelo Q2 de \citet{kaplan2016diff} se analizan como alternativas en el Capítulo~\ref{chap:solucion}, sin implementarlos.
+Dentro de Q1, los pares que superan el filtro se \textbf{cablean en el oráculo} como constantes clásicas: cada bit del texto cifrado determina si se aplica o no una puerta \(X\) sobre el registro de candidatos. Este modelo no requiere QRAM, por lo que su coste es directamente contabilizable en puertas, a cambio de que cada llamada al oráculo recorra secuencialmente todos los pares. El modelo con QRAM y conteo cuántico, que corresponde al planteamiento de \citet{zhou2019}, y el modelo Q2 de \citet{kaplan2016diff} se analizan como alternativas en la Sección~\ref{sec:costes}, sin implementarlos.
 
-\section{Requisitos funcionales}
+La Tabla~\ref{tab:modelos} resume las diferencias entre los modelos considerados.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.11\textwidth} p{0.21\textwidth} p{0.23\textwidth} p{0.30\textwidth}}
+\hline\hline
+Modelo & Consultas al cifrador & Acceso a los pares & Coste dominante \\
+\hline
+Clásico & Clásicas & Clásico, en memoria & Generación y filtrado de pares; conteo de candidatos \\
+Q1 con datos cableados & Clásicas & Constantes en el circuito & \(N\) consultas clásicas y \(N'\) pares recorridos por llamada reversible \\
+Q1 con QRAM & Clásicas & Superposición mediante QRAM & Consultas a la QRAM y estimación de amplitud \\
+Q2 & Superposición & Superposición al cifrador & Consultas al cifrador en superposición \\
+\hline
+\end{tabular}
+\caption[Modelos de adversario y de acceso a los datos]{Modelos de adversario considerados en el Trabajo y coste dominante de cada uno. Fuente: elaboración propia.}
+\label{tab:modelos}
+\end{table}
+
+\section{Requisitos funcionales y no funcionales}
+\label{sec:requisitos}
+
+\subsection{Requisitos funcionales}
 
 La Tabla~\ref{tab:rf} enumera los requisitos funcionales de la solución.
 
@@ -78,8 +114,8 @@ Id. & Requisito \\
 RF1 & Implementar el cifrador de cuatro rondas y generar \(N\) pares con diferencia \(\Delta P=\texttt{0B00}\) bajo una clave aleatoria conocida. \\
 RF2 & Aplicar el filtro de textos cifrados de la Sección~\ref{sec:instancia} y conservar únicamente los \(N'\) pares que lo superan. \\
 RF3 & Calcular de forma clásica \(A(k)\) para los 256 candidatos mediante contadores y devolver la ordenación de candidatos. \\
-RF4 & Codificar los candidatos en un registro de \(b=8\) qubits y preparar la superposición uniforme. \\
-RF5 & Calcular de forma reversible, para cada par filtrado, el indicador \(f_i(k)\) mediante el descifrado parcial de las S-cajas 2 y 4. \\
+RF4 & Codificar los candidatos en un registro de \(b=8\) qubits, o de \(b=4\) en la versión reducida, y preparar la superposición uniforme. \\
+RF5 & Calcular de forma reversible, para cada par filtrado, el indicador \(f_i(k)\) mediante el descifrado parcial de las S-cajas activas. \\
 RF6 & Acumular los indicadores en un contador reversible de \(m=\lceil\log_2(N'+1)\rceil\) qubits. \\
 RF7 & Comparar el contador con un umbral, marcar en fase los candidatos que lo superan y descomputar contador, indicadores y registros de trabajo. \\
 RF8 & Ejecutar la búsqueda de máximo (Dürr--Høyer) o la búsqueda con umbral (Grover con número de soluciones desconocido) y verificar el candidato obtenido frente a la clave conocida. \\
@@ -89,7 +125,7 @@ RF8 & Ejecutar la búsqueda de máximo (Dürr--Høyer) o la búsqueda con umbral
 \label{tab:rf}
 \end{table}
 
-\section{Requisitos no funcionales}
+\subsection{Requisitos no funcionales}
 
 Además de producir una clave candidata, la implementación debe poder reproducirse, verificarse y evaluarse con recursos acotados. Estos requisitos condicionan el diseño experimental.
 
@@ -100,22 +136,288 @@ Además de producir una clave candidata, la implementación debe poder reproduci
  \item \textbf{RNF4. Contabilidad de recursos.} El circuito debe permitir extraer el número de qubits, de puertas de Toffoli y CNOT y la profundidad.
 \end{itemize}
 
-\section{Supuestos e hipótesis}
+\section{Supuestos, hipótesis y límites}
+\label{sec:supuestos}
 
-El análisis teórico depende de los siguientes supuestos sobre el comportamiento del cifrador y el modelo de computación. Se contrastarán en la medida que permita la instancia reducida.
+El análisis teórico depende de los siguientes supuestos sobre el comportamiento del cifrador y el modelo de computación. Se contrastan en la medida que permite la instancia reducida.
 
 \begin{itemize}
  \item \textbf{S1.} Las subclaves son independientes y el cifrador se comporta como un cifrador de Markov, de modo que la probabilidad de la característica es el producto de la Ecuación~\ref{eq:p} \citep{lai1991}.
- \item \textbf{S2.} Hipótesis de aleatorización de la clave incorrecta: para un candidato erróneo, la diferencia obtenida tras el descifrado parcial se distribuye uniformemente.
+ \item \textbf{S2.} Hipótesis de aleatorización de la clave incorrecta: para un candidato erróneo, la diferencia obtenida tras el descifrado parcial se distribuye uniformemente. Esta hipótesis se usa para calcular \(\beta\) y \(\alpha\), y se contrasta experimentalmente.
  \item \textbf{S3.} El ordenador cuántico es ideal: no se consideran ruido, corrección de errores ni restricciones de conectividad.
 \end{itemize}
 
-A partir de la revisión del Capítulo~\ref{chap:contexto}, el Trabajo formula la siguiente hipótesis, que la evaluación experimental deberá contrastar:
+A partir de la revisión del Capítulo~\ref{chap:contexto}, el Trabajo formula las siguientes hipótesis, que la evaluación experimental contrasta:
 
 \begin{quote}
-\textbf{H1.} En el modelo Q1 con datos cableados, el coste total del ataque está dominado por la obtención y el filtrado clásico de los \(N\) pares, tanto en la versión clásica como en la cuántica. La búsqueda cuántica de máximo no reduce el coste total para la instancia estudiada, y la ventaja en número de consultas de Dürr--Høyer frente a la evaluación de todos los candidatos solo aparece para \(b\ge 9\).
+\textbf{H1.} En el modelo Q1 con datos cableados, el coste total del ataque está dominado por la obtención y el filtrado clásico de los \(N\) pares, tanto en la versión clásica como en la cuántica. La búsqueda cuántica de máximo no reduce el coste total para la instancia estudiada, y la ventaja en número de consultas de Dürr--Høyer frente a la evaluación de todos los candidatos solo aparece para \(b\ge9\).
 \end{quote}
 
-\section{Límites}
+\begin{quote}
+\textbf{H2.} La tasa de filtrado efectiva de la instancia reducida es mayor que la predicha por la hipótesis de aleatorización de la clave incorrecta, porque el cifrador tiene pocas rondas y la distribución de diferencias de salida no es uniforme. Como consecuencia, el número de pares que superan el filtro es mayor que la estimación idealizada, aunque la separación entre el candidato correcto y los incorrectos se mantiene.
+\end{quote}
 
-El Trabajo recupera únicamente los 8 bits de \(K_5\) asociados a la característica elegida; la recuperación del resto de la clave queda fuera de su alcance. No se estudian cifradores reales, aunque las expresiones de coste se formulan en función de parámetros genéricos. La ejecución en hardware cuántico real y la estimación de recursos físicos tras la corrección de errores quedan fuera del alcance.
+Los límites del Trabajo son los siguientes. Se recuperan únicamente los bits de \(K_5\) asociados a la característica elegida; la recuperación del resto de la clave queda fuera de su alcance. No se estudian cifradores reales, aunque las expresiones de coste se formulan en función de parámetros genéricos. La ejecución en hardware cuántico real y la estimación de recursos físicos tras la corrección de errores quedan fuera del alcance. La simulación exacta se limita a la versión de 4 bits; la versión de 8 bits se analiza de forma analítica.
+
+\section{Ataque clásico de referencia}
+\label{sec:clasico}
+
+El ataque clásico sigue el esquema de \citet{biham1991} con las optimizaciones habituales descritas por \citet{heys2002}. Primero se filtran los pares con una comprobación que solo depende de los textos cifrados; después, cada par superviviente vota por los candidatos compatibles. El Algoritmo~\ref{alg:clasico} lo resume.
+
+\begin{algorithm}[H]
+\caption{Ataque diferencial clásico de última ronda}
+\label{alg:clasico}
+\begin{algorithmic}[1]
+\Require \(N\) pares \((C_i,C'_i)\) cifrados a partir de textos claros con diferencia \(\texttt{0B00}\)
+\Ensure Candidatos de los 8 bits de \(K_5\) ordenados por puntuación
+\State \(T[k]\gets 0\) para todo \(k\in\{0,1\}^8\)
+\For{\(i=1\) \textbf{to} \(N\)}
+ \State \(\delta\gets C_i\oplus C'_i\)
+ \If{\(\delta_1=\delta_3=0\) \textbf{and} \(\delta_2,\delta_4\in\{\texttt{3},\texttt{5},\texttt{C},\texttt{D},\texttt{E},\texttt{F}\}\)} \Comment{filtro}
+  \For{\textbf{each} \(k=(k_2,k_4)\in\{0,1\}^8\)}
+   \State \(u_j\gets S^{-1}(C_{i,j}\oplus k_j)\oplus S^{-1}(C'_{i,j}\oplus k_j)\) para \(j\in\{2,4\}\)
+   \If{\(u_2=u_4=\texttt{6}\)} \(T[k]\gets T[k]+1\) \EndIf
+  \EndFor
+ \EndIf
+\EndFor
+\State \Return candidatos ordenados por \(T[k]\) decreciente
+\end{algorithmic}
+\end{algorithm}
+
+El bucle interior de las líneas 5--8 puede sustituirse por una consulta a una tabla precalculada. Un valor \(k_j\) es compatible si \(x=S^{-1}(C_{i,j}\oplus k_j)\) cumple \(S(x)\oplus S(x\oplus\texttt{6})=\delta_j\); basta, por tanto, precalcular para cada \(\delta\) el conjunto \(X_\delta=\{x: S(x)\oplus S(x\oplus\texttt{6})=\delta\}\), de tamaño \(\mathrm{DDT}_S[\texttt{6}][\delta]\), y tomar \(k_j=C_{i,j}\oplus S(x)\) para cada \(x\in X_{\delta_j}\). Con esta variante, cada par superviviente cuesta tantas operaciones como candidatos sugiere, y no \(2^b\). Esta optimización es la que se usa como referencia clásica en la comparación de costes, porque representa el mejor ataque clásico razonable para la instancia.
+
+\section{Análisis estadístico de la instancia}
+\label{sec:estadistica}
+
+La probabilidad de la característica y la tasa de filtrado determinan cuántos pares aportan información y cuántos candidatos espurios pueden acumular votos. Se calculan primero las magnitudes de filtrado y de sugerencia de candidatos; después se estima la relación señal/ruido para la instancia seleccionada.
+
+\subsection{Tasa de filtrado}
+
+Un par incorrecto tiene una diferencia de texto cifrado aproximadamente uniforme. Supera el filtro si los fragmentos 1 y 3 son nulos (probabilidad \(2^{-8}\)) y los fragmentos 2 y 4 pertenecen al conjunto de seis salidas posibles (probabilidad \((6/16)^2\)):
+\begin{equation}
+ \beta=2^{-8}\left(\frac{6}{16}\right)^2=\frac{9}{16\,384}\approx 5{,}5\cdot 10^{-4}.
+ \label{eq:beta}
+\end{equation}
+Los pares correctos superan siempre el filtro. El número esperado de pares supervivientes es, por tanto,
+\begin{equation}
+ N'\approx N\,(p+\beta).
+ \label{eq:nprima}
+\end{equation}
+
+La Ecuación~\ref{eq:beta} es una aproximación basada en la hipótesis S2. En un cifrador de cuatro rondas, la distribución de la diferencia de salida para una diferencia de entrada fija no es exactamente uniforme: la primera ronda tiene transiciones de alta probabilidad que correlacionan la salida con la entrada. Por ello, la tasa efectiva de filtrado puede ser mayor que \(\beta\). La evaluación experimental de la Sección~\ref{chap:evaluacion} mide esa tasa y muestra que, para la instancia reducida, \(\beta_{\mathrm{ef}}\approx5{,}3\cdot10^{-3}\), aproximadamente diez veces el valor idealizado. Esta desviación no invalida el ataque, pero reduce la relación señal/ruido y debe tenerse en cuenta al dimensionar \(N\).
+
+\subsection{Candidatos sugeridos por par}
+
+Para un par superviviente con diferencia \(\delta_j\) en el fragmento activo \(j\), el número de valores \(k_j\) compatibles es \(\mathrm{DDT}_S[\texttt{6}][\delta_j]\). Si el par es incorrecto, \(\delta_j\) es uniforme sobre las seis salidas posibles y la media por fragmento es \((4+4+2+2+2+2)/6=8/3\); con dos fragmentos activos, \(\alpha=(8/3)^2=64/9\approx 7{,}1\). Si el par es correcto, \(\delta_j\) toma cada valor con probabilidad \(\mathrm{DDT}_S[\texttt{6}][\delta_j]/16\) y la media es \(\sum_\delta \mathrm{DDT}_S[\texttt{6}][\delta]^2/16=48/16=3\) por fragmento, es decir, 9 candidatos por par correcto.
+
+\subsection{Relación señal/ruido y número de pares}
+
+Sustituyendo en la Ecuación~\ref{eq:sn},
+\begin{equation}
+ S/N=\frac{2^{8}\cdot\frac{27}{1024}}{\frac{64}{9}\cdot\frac{9}{16\,384}}=1728.
+ \label{eq:sn-valor}
+\end{equation}
+Una relación señal/ruido tan alta indica que el candidato correcto se separa con claridad de los incorrectos con pocos pares correctos \citep{biham1991}. Si se usa la tasa efectiva \(\beta_{\mathrm{ef}}\approx5{,}3\cdot10^{-3}\), la relación se reduce a
+\begin{equation}
+ S/N_{\mathrm{ef}}=\frac{2^{8}\cdot\frac{27}{1024}}{\frac{64}{9}\cdot 5{,}3\cdot10^{-3}}\approx 180,
+ \label{eq:sn-ef}
+\end{equation}
+que sigue siendo suficientemente alta para la instancia. La Tabla~\ref{tab:estadistica} recoge las magnitudes esperadas para dos valores de \(N\). Con \(N=5000\), el valor usado por \citet{heys2002}, se esperan unos 132 pares correctos y, con la tasa idealizada, menos de 3 pares incorrectos supervivientes; la evaluación experimental encuentra alrededor de 25 pares incorrectos adicionales, coherentes con \(\beta_{\mathrm{ef}}\).
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{c c c c c}
+\hline\hline
+\(N\) & Pares correctos \(Np\) & Incorrectos supervivientes \(N\beta\) & \(N'\) & Bits del contador \(m\) \\
+\hline
+1000 & 26,4 & 0,55 & \(\approx 27\) & 5 \\
+5000 & 131,8 & 2,75 & \(\approx 135\) & 8 \\
+\hline
+\end{tabular}
+\caption[Magnitudes esperadas del filtrado]{Número esperado de pares correctos, de pares incorrectos que superan el filtro y tamaño del contador reversible, \(m=\lceil\log_2(N'+1)\rceil\), con la tasa de filtrado idealizada. Fuente: elaboración propia a partir de las ecuaciones~\ref{eq:p}, \ref{eq:beta} y~\ref{eq:nprima}.}
+\label{tab:estadistica}
+\end{table}
+
+\subsection{Tamaño del contador y elección del umbral}
+
+El contador reversible debe poder representar cualquier puntuación entre \(0\) y \(N'\). Por ello se elige \(m=\lceil\log_2(N'+1)\rceil\). Para \(N'=135\), \(m=8\); para \(N'=161\), el valor empírico medio, también \(m=8\). En la versión reducida con \(N=1000\), \(N'\) ronda 32 y \(m=6\). El tamaño del contador es un parámetro crítico porque determina tanto el número de qubits como el coste del incremento controlado y de la comparación.
+
+La elección del umbral \(\theta\) depende de la distribución de las puntuaciones incorrectas. Un umbral demasiado bajo incluye varios candidatos y aumenta el número de soluciones \(M\), lo que reduce la probabilidad de éxito de una búsqueda de Grover con un número fijo de iteraciones. Un umbral demasiado alto excluye al candidato correcto y hace imposible la recuperación. La estrategia adoptada en el Trabajo consiste en estimar la distribución de puntuaciones con una muestra clásica y fijar \(\theta\) por encima del percentil 99 de las puntuaciones incorrectas, pero por debajo de la puntuación esperada del candidato correcto. La evaluación experimental comprueba que ese intervalo es no vacío para la instancia.
+
+\section{Diseño del oráculo reversible}
+\label{sec:oraculo}
+
+Para usar la puntuación en una búsqueda cuántica, el cómputo debe mantener la información necesaria para invertir cada operación y devolver los auxiliares a cero al finalizar. Se detallan los registros requeridos y la secuencia lógica de evaluación, comparación y descomputación.
+
+\subsection{Registros}
+
+El oráculo actúa sobre los registros de la Tabla~\ref{tab:registros}. Los \(N'\) pares filtrados se cablean en el circuito: los bits de los fragmentos 2 y 4 de \(C_i\) y \(C'_i\) determinan qué puertas \(X\) se aplican sobre el registro de candidatos.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.22\textwidth} p{0.14\textwidth} p{0.54\textwidth}}
+\hline\hline
+Registro & Qubits & Función \\
+\hline
+Candidatos \(\ket{k}\) & 8 & Bits \(k_2\) y \(k_4\) de \(K_5\), en superposición uniforme \\
+Trabajo \(\ket{w}\) & 16 & \(S^{-1}(C_{i,j}\oplus k_j)\) y \(S^{-1}(C'_{i,j}\oplus k_j)\) para \(j\in\{2,4\}\) \\
+Indicador \(\ket{f}\) & 1 & \(f_i(k)\) para el par en curso \\
+Contador \(\ket{c}\) & \(m\) & \(A(k)\), con \(m=8\) para \(N=5000\) \\
+Resultado \(\ket{r}\) & 1 & Preparado en \(\ket{-}\); recibe \([A(k)\ge\theta]\) y produce el cambio de fase \\
+Auxiliares & \(a\) & Comparador y descomposición de puertas multicontroladas \\
+\hline
+\end{tabular}
+\caption[Registros del oráculo de puntuación]{Registros del oráculo de puntuación para la instancia del Trabajo. Fuente: elaboración propia.}
+\label{tab:registros}
+\end{table}
+
+Sin optimizar, el oráculo requiere \(34+a\) qubits lógicos para \(N=5000\). Con un comparador de acarreo \citep{cuccaro2004} y la reutilización de los registros de trabajo como auxiliares limpios, se estima \(a\le 10\), es decir, un total del orden de 35 a 45 qubits. Este tamaño supera el límite del requisito RNF3, por lo que la simulación exacta se hace sobre una versión reducida que ataca un único fragmento (\(b=4\)): con 4 qubits de candidatos, 8 de trabajo, 1 indicador, un contador de \(m\) qubits y el qubit de resultado, la versión reducida necesita \(14+m+a\) qubits. Para \(m=8\) y \(a=6\), el total es de 28 qubits, dentro del límite de 30.
+
+\subsection{Algoritmo del oráculo}
+
+El oráculo de fase \(O_\theta\ket{k}=(-1)^{[A(k)\ge\theta]}\ket{k}\) se construye como indica el Algoritmo~\ref{alg:oraculo}. Cada par se procesa con el esquema de Bennett: se calcula el indicador, se incrementa el contador controlado por él y se descomputa el indicador. Tras procesar todos los pares, la comparación con el umbral marca la fase y la acumulación se repite en orden inverso para limpiar el contador.
+
+\begin{algorithm}[H]
+\caption{Oráculo reversible de puntuación \(O_\theta\)}
+\label{alg:oraculo}
+\begin{algorithmic}[1]
+\Require Registro \(\ket{k}\); registros \(\ket{w},\ket{f},\ket{c}\) a cero; \(\ket{r}=\ket{-}\); pares filtrados \((C_i,C'_i)_{i=1}^{N'}\)
+\Procedure{Acumular}{}
+ \For{\(i=1\) \textbf{to} \(N'\)}
+  \State Aplicar \(X\) en \(\ket{k}\) según los bits de \(C_{i,2},C_{i,4}\); calcular \(S^{-1}\) fuera de lugar en \(\ket{w}\); deshacer las \(X\)
+  \State Repetir el paso anterior con \(C'_{i,2},C'_{i,4}\) sobre la otra mitad de \(\ket{w}\)
+  \State Con CNOT, obtener en \(\ket{w}\) las diferencias \(u_2,u_4\)
+  \State \(\ket{f}\gets\ket{f\oplus[u_2=\texttt{6}\wedge u_4=\texttt{6}]}\) \Comment{Toffoli con 8 controles}
+  \State Incrementar \(\ket{c}\) controlado por \(\ket{f}\)
+  \State Descomputar \(\ket{f}\) y \(\ket{w}\) (pasos 6--3 en orden inverso)
+ \EndFor
+\EndProcedure
+\State \Call{Acumular}{}
+\State \(\ket{r}\gets\ket{r\oplus[c\ge\theta]}\) \Comment{retroceso de fase: \((-1)^{[A(k)\ge\theta]}\)}
+\State \Call{Acumular}{}\(^{-1}\) \Comment{limpia \(\ket{c}\)}
+\end{algorithmic}
+\end{algorithm}
+
+Si \(g_S\) es el coste de una S-caja inversa fuera de lugar, \(g_{=}\) el de la comprobación de igualdad, \(g_{+}\) el de un incremento controlado de \(m\) bits y \(g_{\ge}\) el de la comparación, el coste de una llamada es
+\begin{equation}
+ C_{O}=2N'\left(2g_S+g_{=}+g_{+}\right)+g_{\ge}.
+ \label{eq:coste-oraculo}
+\end{equation}
+En unidades de \emph{evaluaciones reversibles del filtro} (cálculo y descomputación de \(f_i(k)\) para un par), una llamada cuesta unas \(2N'\) evaluaciones: unas 270 para \(N=5000\) y la estimación idealizada, o unas 322 con el valor empírico \(N'=161\). El cálculo de \(g_S\), \(g_{=}\), \(g_{+}\) y \(g_{\ge}\) en puertas de Toffoli y CNOT se detalla en la Sección~\ref{sec:costes} y se implementa en el Anexo~\ref{app:codigo}.
+
+\subsection{Síntesis de la S-caja inversa}
+
+La S-caja inversa es una permutación de 4 bits. Para implementarla de forma reversible se utiliza su forma algebraica normal (ANF) sobre \(\mathbb{F}_2\). Cada bit de salida se escribe como un polinomio de hasta cuatro variables, y cada monomio se implementa con una puerta multicontrolada sobre el qubit de salida. Los monomios de grado 1 se implementan con CNOT; los de grado 2, con Toffoli; y los de grado \(d\ge3\), con una descomposición en \(2d-3\) puertas de Toffoli y \(d-2\) qubits auxiliares. Para la S-caja del cifrador, el recuento lógico es de 26 puertas de Toffoli, 11 CNOT y 3 puertas \(X\) por copia inversa, con una profundidad de 13 capas.
+
+La síntesis ANF tiene la ventaja de que el recuento es exacto y reproducible, y la desventaja de que no es óptima en número de puertas. Existen técnicas de síntesis específicas para S-cajas de 4 bits que reducen el coste a cambio de un mayor número de ancillas o de una estructura menos regular. En este Trabajo se prioriza la verificabilidad del recuento sobre la optimización, porque el objetivo es comparar órdenes de magnitud y no competir con los mejores circuitos de la literatura.
+
+\subsection{Incremento controlado y comparación}
+
+El incremento controlado de un contador de \(m\) bits se implementa con una cadena de puertas multicontroladas. El bit menos significativo se incrementa con una CNOT controlada por el indicador; el bit \(i\)-ésimo se incrementa con una puerta multicontrolada cuyos controles son el indicador y los \(i\) bits menos significativos del contador. La descomposición en puertas de Toffoli requiere \((m-1)^2\) Toffoli y una CNOT. Para \(m=8\), el incremento cuesta 49 Toffoli y una CNOT.
+
+La comparación con el umbral se implementa con un comparador reversible que calcula el préstamo de la resta \(c-\theta\). El resultado se escribe en el qubit \(\ket{r}\) mediante una puerta CNOT. Un comparador de \(m\) bits puede construirse con \(m\) Toffoli y \(2m\) CNOT, además de las puertas \(X\) necesarias para fijar los bits del umbral. La comparación se ejecuta una sola vez por llamada al oráculo, por lo que su coste es despreciable frente al recorrido de los \(N'\) pares.
+
+\subsection{Descomputación y recuento de qubits}
+
+La descomputación es la parte del oráculo que más influye en el coste. Cada par se procesa dos veces: una para calcular el indicador y otra para limpiarlo. La acumulación completa se ejecuta dos veces, una antes y otra después de la comparación, para devolver el contador a cero. El coste total de una llamada es, por tanto, aproximadamente el doble del coste de calcular la puntuación más el coste de la comparación.
+
+El número de qubits de la versión reducida se obtiene sumando los registros de la Tabla~\ref{tab:registros} con \(b=4\): 4 qubits de candidatos, 8 de trabajo, 1 de indicador, \(m\) de contador, 1 de resultado y \(a\) auxiliares. Para \(m=8\) y \(a=6\), el total es 28 qubits. La versión completa de 8 bits requiere 8 qubits de candidatos, 16 de trabajo, 1 de indicador, \(m\) de contador, 1 de resultado y \(a\) auxiliares, es decir, \(26+m+a\) qubits; para \(m=8\) y \(a=10\), el total es 44 qubits, fuera del límite de simulación exacta.
+
+\section{Búsqueda cuántica}
+\label{sec:busqueda-q}
+
+Se consideran dos estrategias de búsqueda sobre el oráculo anterior.
+
+\textbf{Búsqueda de máximo (Dürr--Høyer).} El umbral \(\theta\) se fija en cada etapa a la puntuación del mejor candidato encontrado hasta el momento, \(\theta=A(y)+1\), y se busca un candidato que lo supere con el algoritmo de \citet{bbht1998}. No requiere conocer la distribución de puntuaciones, pero el número esperado de llamadas está acotado por \(22{,}5\sqrt{2^b}=360\) para \(b=8\) \citep{durr1996}. Además, cambiar \(\theta\) en cada etapa obliga a recompilar el comparador.
+
+\textbf{Búsqueda con umbral fijo (Grover).} Si el análisis estadístico permite elegir un umbral \(\theta\) que solo supere el candidato correcto (por ejemplo, entre la puntuación esperada del mejor incorrecto y \(Np\)), basta una búsqueda de Grover con \(M=1\). Con \(\sin\vartheta=2^{-4}\), el número óptimo de iteraciones es \(\lfloor\pi/(4\vartheta)\rfloor=12\), con probabilidad de éxito \(\sin^2(25\vartheta)\approx 0{,}9999\). Si el umbral admite varios candidatos, el algoritmo de \citet{bbht1998} los encuentra sin conocer \(M\) y la verificación clásica descarta los falsos positivos. El riesgo de esta estrategia es que un umbral demasiado alto excluya al candidato correcto; la evaluación mide ese riesgo con la distribución empírica de puntuaciones.
+
+Para la versión reducida de 4 bits, el número de iteraciones con \(M=1\) es \(\lfloor\pi/4\cdot\sqrt{16}\rfloor=3\), y la probabilidad de éxito es \(\sin^2(7\arcsin(1/4))\approx0{,}961\). La Tabla~\ref{tab:busqueda} resume los parámetros de las dos estrategias para ambas versiones.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.16\textwidth} p{0.20\textwidth} p{0.16\textwidth} p{0.16\textwidth} p{0.13\textwidth}}
+\hline\hline
+Estrategia & Conocimiento previo & \(b=4\) & \(b=8\) & Verificación \\
+\hline
+Dürr--Høyer & Ninguno & \(\le90\) llamadas & \(\le360\) llamadas & Clásica del máximo \\
+Grover con umbral & Distribución de puntuaciones & 3 iteraciones & 12 iteraciones & Clásica del candidato \\
+\hline
+\end{tabular}
+\caption[Estrategias de búsqueda cuántica]{Parámetros de las estrategias de búsqueda cuántica para las versiones de 4 y 8 bits. Fuente: elaboración propia.}
+\label{tab:busqueda}
+\end{table}
+
+\section{Modelo de costes}
+\label{sec:costes}
+
+\subsection{Unidades y supuestos}
+
+La Tabla~\ref{tab:costes} compara las estrategias en el modelo Q1 con datos cableados, para \(N=5000\), \(N'\approx 161\) (valor empírico) y \(b=8\). Todos los ataques diferenciales obtienen y filtran los mismos \(N\) pares, lo que supone \(N\) consultas clásicas al cifrador y \(N\) comprobaciones de filtro, comunes a todas las variantes. El coste se expresa en evaluaciones del filtro (un par con un candidato) y, cuando es posible, en puertas de Toffoli y CNOT.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.28\textwidth} p{0.27\textwidth} p{0.35\textwidth}}
+\hline\hline
+Estrategia & Expresión & Valor para la instancia \\
+\hline
+Clásica sin filtro & \(N\,2^b\) & \(1{,}28\cdot 10^6\) evaluaciones clásicas \\
+Clásica con filtro y contadores & \(N+N'\,2^b\) & \(5000+41\,216\) evaluaciones clásicas \\
+Clásica con filtro y DDT inversa & \(N+\approx 9N'\) & \(5000+\approx 1449\) consultas a tabla \\
+Dürr--Høyer & \(N+22{,}5\sqrt{2^b}\cdot 2N'\) & \(5000\) clásicas \(+\le 115\,920\) reversibles \\
+Grover con umbral (\(M=1\)) & \(N+\frac{\pi}{4}\sqrt{2^b}\cdot 2N'\) & \(5000\) clásicas \(+\approx 3864\) reversibles \\
+Grover sobre la clave completa & \(\frac{\pi}{4}2^{\kappa/2}\), \(\kappa=80\) & \(\approx 8{,}6\cdot 10^{11}\) cifrados reversibles \\
+\hline
+\end{tabular}
+\caption[Comparación de costes en el modelo Q1]{Comparación de costes en el modelo Q1 con datos cableados. Las evaluaciones reversibles son mucho más caras que las clásicas, porque incluyen la descomputación y, en hardware real, la corrección de errores. La búsqueda de Grover sobre la clave completa recupera los 80 bits y no es directamente comparable con la recuperación parcial de 8 bits. Fuente: elaboración propia.}
+\label{tab:costes}
+\end{table}
+
+\subsection{Coste a nivel de puertas}
+
+La Tabla~\ref{tab:recursos-teoricos} desglosa el coste de una llamada al oráculo en puertas lógicas para la versión reducida y para la versión completa. Los valores se obtienen del modelo de la Sección~\ref{sec:oraculo} y de la síntesis ANF de la S-caja inversa.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{l r r r r}
+\hline\hline
+Configuración & Qubits & Toffoli & CNOT & Profundidad \\
+\hline
+\(b=4\), \(N'=32\), \(m=6\) & 26 & 8\,902 & 3\,212 & 4\,614 \\
+\(b=4\), \(N'=161\), \(m=8\) & 28 & 52\,494 & 16\,116 & 23\,836 \\
+\(b=8\), \(N'=161\), \(m=8\) & 44 & 91\,134 & 31\,572 & 47\,020 \\
+\hline
+\end{tabular}
+\caption[Recursos lógicos por llamada al oráculo]{Recursos lógicos estimados por llamada al oráculo para distintas configuraciones. La profundidad es una estimación serial que no explota el paralelismo entre pares. Fuente: elaboración propia a partir del modelo del Anexo~\ref{app:codigo}.}
+\label{tab:recursos-teoricos}
+\end{table}
+
+El coste de una búsqueda completa se obtiene multiplicando el coste de una llamada por el número de llamadas. Para la búsqueda de Grover con umbral en la versión de 4 bits, se necesitan 3 iteraciones, es decir, 3 llamadas al oráculo y 3 difusiones. Para la versión de 8 bits, se necesitan 12 iteraciones. Para Dürr--Høyer, el número de llamadas es aleatorio y su valor esperado está acotado por \(22{,}5\sqrt{2^b}\).
+
+\subsection{Modelos alternativos}
+
+\textbf{Q1 con QRAM y conteo cuántico.} Si los pares se almacenan en una QRAM, el conteo cuántico estimaría \(A(k)\) con \(O(\sqrt{N'}/\varepsilon)\) consultas en lugar de recorrer los \(N'\) pares \citep{bht1998counting}. Para \(N'\approx 161\), la ganancia potencial es de un orden de magnitud como máximo, y desaparece si cada consulta a la QRAM cuesta \(\Theta(N')\) puertas, como ocurre en su realización en el modelo de circuito \citep{jaques2023qram}. Además, las puntuaciones aproximadas invalidan la garantía de Dürr--Høyer, que supone comparaciones exactas.
+
+\textbf{Q2.} Con consultas en superposición al cifrador, la amplificación de amplitud permite encontrar un par correcto con \(O(\sqrt{1/p})\approx O(6)\) consultas en lugar de \(O(1/p)\approx 38\) \citep{kaplan2016diff}. Es la única variante que reduce el término \(N\), que domina el coste en todas las estrategias en Q1. Su análisis detallado para la instancia se incluye en la evaluación experimental y en el trabajo futuro.
+
+\section{Resultados analíticos y discusión}
+\label{sec:resultados-prelim}
+
+El análisis de este capítulo produce los siguientes resultados, todos analíticos y verificables a partir de la DDT de la S-caja:
+
+\begin{enumerate}[label=\textbf{R\arabic*.},leftmargin=2.2em]
+ \item La característica de la Tabla~\ref{tab:caracteristica} tiene probabilidad \(p=27/1024\approx 2^{-5{,}25}\). El filtro de textos cifrados tiene tasa idealizada \(\beta=9/16\,384\), los pares incorrectos supervivientes sugieren en media \(\alpha=64/9\) candidatos y la relación señal/ruido es \(S/N=1728\). Con la tasa efectiva medida, \(S/N_{\mathrm{ef}}\approx180\).
+ \item Con \(N=5000\), la predicción idealizada es de unos 135 pares supervivientes, de los cuales unos 132 son correctos. La simulación encuentra \(161\) pares en media, de los cuales \(135\) son correctos. El filtrado clásico previo reduce en un factor \(N/N'\approx31\) el número de pares que el oráculo cuántico debe procesar y reduce el contador a 8 qubits.
+ \item El oráculo de puntuación para la instancia completa necesita del orden de 44 qubits lógicos y unas \(2N'\approx322\) evaluaciones reversibles del filtro por llamada. La versión reducida con \(b=4\) cabe en el límite de simulación exacta con 28 qubits.
+ \item La cota de Dürr--Høyer, \(22{,}5\sqrt{2^b}\) llamadas, es menor que las \(2^b\) evaluaciones de la búsqueda exhaustiva solo si \(2^{b/2}>22{,}5\), es decir, si \(b\ge9\). Para \(b=8\), la cota (360) supera a los 256 candidatos. La cota es conservadora y el número real de llamadas puede ser menor; la evaluación lo mide.
+ \item Cuando el análisis estadístico permite fijar un umbral, la búsqueda de Grover con \(M=1\) necesita 12 iteraciones frente a las \(\le360\) llamadas de Dürr--Høyer para \(b=8\), y 3 iteraciones frente a \(\le90\) llamadas para \(b=4\).
+ \item En el modelo Q1, ninguna estrategia cuántica mejora el coste total del ataque clásico con DDT inversa: el término común \(N\) domina, y el ataque clásico procesa los pares supervivientes con unas 1449 consultas a tabla, frente a las unas 3864 evaluaciones reversibles de la mejor variante cuántica. Este resultado es coherente con la hipótesis H1 y con la observación de \citet{kaplan2016diff} de que la ganancia relevante del criptoanálisis diferencial cuántico procede de la reducción de datos en el modelo Q2.
+\end{enumerate}
+
+Los resultados analíticos dejan tres cuestiones abiertas que la evaluación experimental aborda. La primera es si la tasa de filtrado efectiva se aparta de la predicción idealizada y en qué medida. La segunda es si el umbral que separa al candidato correcto de los incorrectos existe para todos los tamaños de muestra considerados. La tercera es si el recuento de puertas del oráculo es compatible con el límite de simulación exacta. Las tres cuestiones se responden en el Capítulo~\ref{chap:evaluacion}.

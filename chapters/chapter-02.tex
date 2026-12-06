@@ -1,4 +1,4 @@
-\chapter{Motivación del tema}
+\chapter{Contexto y estado de la técnica}
 \label{chap:contexto}
 
 Este capítulo reúne los fundamentos necesarios para formular el problema y revisa críticamente los trabajos que abordan el criptoanálisis de cifradores simétricos con algoritmos cuánticos. Las secciones~\ref{sec:spn} y~\ref{sec:diferencial} tratan la parte criptográfica; las secciones~\ref{sec:fundamentos} a~\ref{sec:modelos}, la parte cuántica; y las secciones~\ref{sec:estado} y~\ref{sec:critica} presentan el estado actual de la investigación y su análisis frente a las necesidades del Trabajo.
@@ -6,9 +6,13 @@ Este capítulo reúne los fundamentos necesarios para formular el problema y rev
 \section{Cifradores por bloques y redes de sustitución y permutación}
 \label{sec:spn}
 
-Un cifrador por bloques de \(n\) bits es una familia de permutaciones \(E_K:\{0,1\}^n\to\{0,1\}^n\) indexada por una clave \(K\). La mayoría de los cifradores modernos son iterados: aplican \(R\) veces una función de ronda parametrizada por una subclave derivada de \(K\). En una red de sustitución-permutación (SPN), cada ronda combina tres operaciones: la adición de la subclave mediante XOR, una capa no lineal de cajas de sustitución (S-cajas) que actúan en paralelo sobre fragmentos del bloque y una capa lineal de permutación o difusión. AES es el ejemplo más conocido de esta estructura.
+Un cifrador por bloques de \(n\) bits es una familia de permutaciones \(E_K:\{0,1\}^n\to\{0,1\}^n\) indexada por una clave \(K\). La seguridad de un cifrador por bloques se formaliza habitualmente mediante las nociones de permutación pseudoaleatoria y función pseudoaleatoria: un adversario con acceso al oráculo no debe poder distinguir \(E_K\) de una permutación uniforme con ventaja no despreciable y con un número de consultas inferior al de seguridad. La mayoría de los cifradores modernos son iterados: aplican \(R\) veces una función de ronda parametrizada por una subclave derivada de \(K\). La repetición de rondas permite que una diferencia o una correlación introducida en la entrada se difunda por todo el bloque, de modo que las propiedades locales de las componentes no basten para atacar el cifrador completo.
 
-\citet{heys2002} propuso una SPN de juguete con bloque de 16 bits, cuatro rondas y cuatro S-cajas idénticas de 4 bits por ronda, diseñada con fines didácticos para ilustrar el criptoanálisis lineal y diferencial. Su tamaño permite calcular de forma exacta todas las magnitudes del ataque y simular circuitos cuánticos asociados, por lo que se ha convertido en un banco de pruebas habitual. El Capítulo~\ref{chap:requisitos} la adopta como instancia del Trabajo.
+En una red de sustitución-permutación (SPN), cada ronda combina tres operaciones: la adición de la subclave mediante XOR, una capa no lineal de cajas de sustitución (S-cajas) que actúan en paralelo sobre fragmentos del bloque y una capa lineal de permutación o difusión. La S-caja proporciona confusión: es la única fuente de no linealidad y, por tanto, la responsable de que las diferencias no se propaguen de forma determinista. La capa lineal proporciona difusión: distribuye los bits de salida de una S-caja entre varias S-cajas de la ronda siguiente, de modo que una diferencia que activa una sola S-caja en una ronda active varias en las siguientes.
+
+AES es el ejemplo más conocido de esta estructura. Su estado se organiza en una matriz de 4$\times$4 bytes; cada ronda aplica SubBytes (S-cajas de 8 bits), ShiftRows (permutación de filas), MixColumns (transformación lineal sobre cada columna) y AddRoundKey. AES-128 utiliza diez rondas, AES-192 doce y AES-256 catorce. La existencia de una estructura algebraica tan regular permite construir circuitos cuánticos del cifrador y estimar sus recursos, pero también hace que los ataques estadísticos clásicos, como el diferencial y el lineal, hayan sido estudiados con gran detalle \citep{heys2002,grassl2016,jaques2020}.
+
+\citet{heys2002} propuso una SPN de juguete con bloque de 16 bits, cuatro rondas y cuatro S-cajas idénticas de 4 bits por ronda, diseñada con fines didácticos para ilustrar el criptoanálisis lineal y diferencial. Su tamaño permite calcular de forma exacta todas las magnitudes del ataque y simular circuitos cuánticos asociados, por lo que se ha convertido en un banco de pruebas habitual. El Capítulo~\ref{chap:desarrollo} la adopta como instancia del Trabajo.
 
 \section{Criptoanálisis diferencial}
 \label{sec:diferencial}
@@ -22,13 +26,19 @@ El criptoanálisis diferencial, introducido por \citet{biham1991}, estudia cómo
  \mathrm{DDT}_S[\Delta x][\Delta y]=\#\{x\in\{0,1\}^m : S(x)\oplus S(x\oplus\Delta x)=\Delta y\},
  \label{eq:ddt}
 \end{equation}
-de modo que la probabilidad de la transición \(\Delta x\to\Delta y\) es \(\mathrm{DDT}_S[\Delta x][\Delta y]/2^m\).
+de modo que la probabilidad de la transición \(\Delta x\to\Delta y\) es \(\mathrm{DDT}_S[\Delta x][\Delta y]/2^m\). La DDT de una S-caja biyectiva cumple que la fila y la columna correspondientes a la diferencia nula contienen un único valor no nulo, igual a \(2^m\), y que la suma de cada fila es \(2^m\). Estas propiedades se utilizan en el Anexo~\ref{app:derivaciones} para comprobar los cálculos de la instancia.
 
 Una \emph{característica diferencial} especifica la diferencia en cada ronda intermedia; su probabilidad se aproxima por el producto de las probabilidades de las transiciones de las S-cajas activas. Esta aproximación es exacta en promedio sobre las claves para los cifradores de Markov con subclaves independientes \citep{lai1991}. Un \emph{diferencial} fija solo las diferencias de entrada y salida y su probabilidad es la suma sobre todas las características que lo realizan, por lo que es mayor o igual que la de cualquiera de ellas. Un par que sigue la característica se denomina \emph{par correcto}.
+
+La distinción entre característica y diferencial es importante para interpretar los resultados experimentales. La probabilidad de una característica se calcula como un producto y es fácil de obtener, pero el ataque observa el diferencial, cuya probabilidad incluye contribuciones de otras características con la misma entrada y salida. En cifradores pequeños, esas contribuciones pueden ser apreciables y explicar que la tasa empírica de pares correctos se separe ligeramente de la predicción de la característica.
 
 \subsection{Ataque de recuperación de subclave de última ronda}
 
 Si se conoce un diferencial de \(R-1\) rondas \(\Delta P\to\Delta U\) con probabilidad \(p\) apreciablemente mayor que \(2^{-n}\), el atacante cifra \(N\) pares con diferencia \(\Delta P\) y, para cada candidato \(k\) de los bits de la última subclave que afectan a las S-cajas activas, invierte parcialmente la última ronda y comprueba si se obtiene \(\Delta U\). El recuento de pares compatibles produce la puntuación \(A(k)\) de la Ecuación~\ref{eq:score}. Antes de contar, los pares cuyos textos cifrados no son compatibles con \(\Delta U\), por ejemplo porque presentan diferencias no nulas en S-cajas que deberían ser inactivas, pueden descartarse sin conocer la clave; esta operación se denomina \emph{filtrado} \citep{biham1991}.
+
+El filtrado reduce el número de pares que deben procesarse, pero introduce una dependencia entre el conjunto de datos y la estructura del ataque. Si el filtro es demasiado agresivo, puede descartar pares correctos; si es demasiado laxo, conserva pares incorrectos que aumentan el ruido. En el ataque de última ronda sobre una SPN, el filtro comprueba las S-cajas inactivas de la última ronda y las salidas posibles de las S-cajas activas. Su tasa se denota por \(\beta\) y se define como la probabilidad de que un par incorrecto supere el filtro.
+
+\subsection{Relación señal/ruido y probabilidad de éxito}
 
 El éxito del ataque depende de que la puntuación del candidato correcto se separe de la de los incorrectos. \citet{biham1991} lo cuantifican con la relación señal/ruido
 \begin{equation}
@@ -36,6 +46,10 @@ El éxito del ataque depende de que la puntuación del candidato correcto se sep
  \label{eq:sn}
 \end{equation}
 donde \(b\) es el número de bits de subclave atacados, \(\beta\) la fracción de pares que supera el filtro y \(\alpha\) el número medio de candidatos sugeridos por cada par que lo supera. El análisis supone la \emph{hipótesis de aleatorización de la clave incorrecta}: al descifrar con un candidato erróneo, la diferencia obtenida se comporta como aleatoria. \citet{selcuk2008} deriva una expresión de la probabilidad de éxito en función de \(N\), \(p\) y de la ventaja buscada, que permite elegir \(N\) con criterio estadístico. En la práctica se toma \(N\approx c/p\) para una constante pequeña \(c\) \citep{heys2002}.
+
+La relación señal/ruido no es una probabilidad, sino una medida de la separación esperada entre la puntuación correcta y el ruido. Un valor alto indica que el candidato correcto se distingue con pocos pares; un valor cercano a uno indica que el ataque necesita más datos o un filtro más selectivo. La distribución exacta de la puntuación del mejor candidato incorrecto depende de la dimensión \(b\) y del número de pares que superan el filtro, y es la que determina el umbral que puede utilizarse en una búsqueda cuántica con número de soluciones conocido.
+
+Además del diferencial simple, la literatura ha desarrollado variantes que explotan estructuras más ricas del cifrador. Los diferenciales truncados fijan solo una parte de la diferencia; los diferenciales imposibles excluyen diferencias que no pueden ocurrir; los ataques bumerán combinan dos diferenciales de pocas rondas; y los ataques lineales explotan correlaciones entre bits de entrada y salida \citep{matsui1994,lai1991}. Todas ellas comparten la misma estructura de recuperación de subclave: filtrar pares, puntuar candidatos y buscar el máximo. Por ello, el modelo de costes que se desarrolla en esta memoria es, en buena medida, independiente de la variante concreta.
 
 \section{Fundamentos de computación cuántica para el criptoanálisis}
 \label{sec:fundamentos}
@@ -51,11 +65,17 @@ Un qubit es un sistema cuántico cuyo estado puro es un vector unitario de un es
 \end{equation}
 que representa simultáneamente todos los candidatos de subclave. La medida en la base computacional devuelve \(k\) con probabilidad igual al cuadrado del módulo de su amplitud, de modo que un algoritmo de búsqueda debe concentrar la amplitud en los candidatos deseados antes de medir \citep{nielsen2010}.
 
+Un estado general de un registro puede estar entrelazado con otros registros, en cuyo caso no admite una descripción por un vector de estado independiente. El entrelazamiento es un recurso esencial de la computación cuántica, pero también una fuente de errores en el diseño de oráculos: si un registro auxiliar queda entrelazado con el registro de candidatos, la interferencia necesaria para la búsqueda se destruye. Esta observación motiva la técnica de descomputación que se describe más adelante.
+
+La evolución de un sistema cuántico cerrado es unitaria. Una puerta cuántica es una matriz unitaria que actúa sobre uno o varios qubits. Algunas puertas universales son la puerta de Hadamard \(H\), la puerta \(\pi/8\) o \(T\), la puerta de fase \(S\), la puerta CNOT y la puerta de Toffoli (CCNOT). El conjunto \(\{H,T,\mathrm{CNOT}\}\) es universal para la computación cuántica; el conjunto \(\{H,\mathrm{Toffoli}\}\) es universal para la computación cuántica clásica reversible. En la estimación de recursos es habitual contar puertas \(T\) y Toffoli porque son las más costosas en un esquema de corrección de errores.
+
 \subsection{Oráculos reversibles y descomputación}
 
 La evolución de un sistema cuántico cerrado es unitaria y, por tanto, reversible. Una función clásica \(g:\{0,1\}^b\to\{0,1\}^m\) se incorpora a un circuito mediante el oráculo de bit \(U_g\ket{k}\ket{y}=\ket{k}\ket{y\oplus g(k)}\). Si \(g\) es booleana, preparar el registro de salida en \(\ket{-}=(\ket{0}-\ket{1})/\sqrt{2}\) convierte el oráculo de bit en un oráculo de fase, \(\ket{k}\mapsto(-1)^{g(k)}\ket{k}\), por el mecanismo de retroceso de fase \citep{nielsen2010}.
 
 Calcular \(g\) de forma reversible exige, en general, registros auxiliares que almacenan resultados intermedios. Si esos registros no se devuelven a \(\ket{0}\), quedan entrelazados con el registro de candidatos y destruyen la interferencia en la que se basa la búsqueda. La técnica estándar, debida a \citet{bennett1973}, consiste en calcular, copiar el resultado y ejecutar el cálculo en orden inverso para limpiar los auxiliares, lo que aproximadamente duplica el coste. Las operaciones aritméticas necesarias en este Trabajo (incremento de un contador y comparación con un umbral) disponen de construcciones reversibles conocidas; por ejemplo, el sumador de acarreo de \citet{cuccaro2004} implementa sumas y comparaciones con un único qubit auxiliar y un número lineal de puertas de Toffoli.
+
+La descomputación tiene una consecuencia directa sobre el modelo de costes: el coste de una llamada al oráculo no es el de calcular la función, sino aproximadamente el doble. Además, la profundidad del circuito aumenta porque la descomputación no puede solaparse con el cálculo si se reutilizan los mismos registros. En el diseño de la Sección~\ref{sec:oraculo} se explicita este factor y se contabiliza de forma separada para el cálculo y para la limpieza.
 
 \section{Búsqueda cuántica}
 \label{sec:busqueda}
@@ -66,15 +86,21 @@ Los métodos de búsqueda cuántica concentran la probabilidad de medida en los 
 
 Sea \(g:\{0,1\}^b\to\{0,1\}\) con \(M\) soluciones. El algoritmo de Grover parte de \(\ket{s}\) y aplica repetidamente el operador \(G=D\,O_g\), donde \(O_g\) es el oráculo de fase y \(D=2\ket{s}\bra{s}-I\) la reflexión respecto de \(\ket{s}\) \citep{grover1996}. Si \(\sin^2\theta=M/2^b\), tras \(t\) iteraciones la probabilidad de medir una solución es \(\sin^2((2t+1)\theta)\), que se acerca a uno para \(t\approx\frac{\pi}{4}\sqrt{2^b/M}\). \citet{bbbv1997} demostraron que ningún algoritmo cuántico puede resolver la búsqueda no estructurada con menos de \(\Omega(\sqrt{2^b})\) consultas, y \citet{zalka1999} probó que Grover es exactamente óptimo y que su paralelización en \(P\) procesadores solo reduce el número de iteraciones secuenciales en un factor \(\sqrt{P}\). Cuando \(M\) es desconocido, el algoritmo de \citet{bbht1998} elige el número de iteraciones de forma aleatoria y creciente y encuentra una solución con \(O(\sqrt{2^b/M})\) consultas esperadas.
 
+La fórmula de la probabilidad de éxito permite elegir el número de iteraciones cuando \(M\) se conoce. Si \(M=1\) y \(2^b=16\), \(\theta=\arcsin(1/4)\approx0{,}2527\) y \(t=3\) produce una probabilidad \(\sin^2(7\theta)\approx0{,}961\). Si \(M=1\) y \(2^b=256\), \(\theta=\arcsin(1/16)\approx0{,}0625\) y \(t=12\) produce una probabilidad superior a \(0{,}9999\). Estos valores se utilizan en el diseño de la búsqueda con umbral del Capítulo~\ref{chap:desarrollo}.
+
 \citet{bhmt2002} generalizaron el método a la \emph{amplificación de amplitud}: dado cualquier algoritmo \(\mathcal{A}\) que produce una solución con probabilidad \(a\), basta con \(O(1/\sqrt{a})\) repeticiones de \(\mathcal{A}\) y de su inverso, en lugar de las \(O(1/a)\) clásicas. Este resultado es el que permite acelerar la búsqueda de pares correctos en el criptoanálisis diferencial cuántico (Sección~\ref{sec:estado}).
 
 \subsection{Estimación de amplitud y conteo cuántico}
 
 La \emph{estimación de amplitud} combina la amplificación con la estimación de fase para aproximar \(a\) con error aditivo \(\varepsilon\) usando \(O(1/\varepsilon)\) aplicaciones de \(\mathcal{A}\), frente a las \(O(1/\varepsilon^2)\) muestras de un método clásico \citep{bhmt2002}. Su caso particular, el \emph{conteo cuántico}, estima el número de soluciones de una función booleana \citep{bht1998counting}. Aplicado a la Ecuación~\ref{eq:score}, permitiría estimar \(A(k)\) con \(O(\sqrt{N})\) consultas a los pares en lugar de recorrerlos todos, pero produce un valor aproximado y requiere que los pares sean accesibles en superposición (Sección~\ref{sec:modelos}).
 
+El conteo cuántico introduce dos dificultades adicionales en el ataque diferencial. La primera es que la puntuación estimada tiene error, de modo que la comparación entre candidatos deja de ser exacta. La segunda es que el algoritmo de Dürr--Høyer supone comparaciones exactas para garantizar su cota; con estimaciones, la garantía se convierte en una cota probabilística que depende de la precisión. Estas dificultades se analizan en la Sección~\ref{sec:costes} y justifican que el modelo principal del Trabajo use datos cableados y comparaciones exactas.
+
 \subsection{Búsqueda del mínimo: algoritmo de Dürr--Høyer}
 
 \citet{durr1996} reducen la búsqueda del índice del mínimo de una tabla \(T\) de tamaño \(2^b\) a una secuencia de búsquedas de Grover. Se elige un índice umbral \(y\) al azar; se aplica el algoritmo de \citet{bbht1998} para encontrar un índice \(k\) con \(T[k]<T[y]\); si se encuentra, se actualiza \(y\gets k\), y se repite hasta agotar un presupuesto de consultas. Los autores demuestran que el número esperado de consultas para obtener el mínimo con probabilidad al menos \(1/2\) es inferior a \(22{,}5\sqrt{2^b}\). La búsqueda del máximo se obtiene invirtiendo la comparación. El algoritmo supone que el oráculo compara valores exactos de \(T\); si los valores se obtienen mediante una estimación con error, como ocurre con el conteo cuántico, la garantía deja de aplicarse directamente.
+
+La constante \(22{,}5\) es relevante para el Trabajo porque determina el tamaño a partir del cual la búsqueda cuántica de extremos supera a la evaluación clásica de todos los candidatos. La comparación \(22{,}5\sqrt{2^b}<2^b\) equivale a \(2^{b/2}>22{,}5\), es decir, \(b\ge9\). Para \(b=8\), la cota de Dürr--Høyer es superior al número de candidatos, de modo que la ventaja asintótica no se manifiesta en la instancia completa. Para \(b=4\), la cota es \(90\) consultas frente a \(16\) candidatos, una desventaja aún mayor. Esta observación motiva el uso de una búsqueda de Grover con umbral cuando el análisis estadístico permite fijarlo.
 
 \section{Modelos de adversario y acceso a los datos}
 \label{sec:modelos}
@@ -86,6 +112,8 @@ La \emph{estimación de amplitud} combina la amplificación con la estimación d
 \end{itemize}
 En el modelo Q1, un algoritmo cuántico que necesite los \(N\) pares dentro del oráculo debe obtenerlos de algún modo. Existen dos opciones. La primera es \emph{cablear} los datos en el circuito como constantes clásicas que controlan puertas, lo que no requiere memoria cuántica pero hace que cada llamada al oráculo cueste \(\Omega(N)\) puertas. La segunda es usar una memoria cuántica de acceso aleatorio (QRAM) que realice \(\sum_i\ket{i}\ket{0}\mapsto\sum_i\ket{i}\ket{x_i}\) \citep{glm2008qram}. La QRAM permite el acceso en superposición que exige el conteo cuántico, pero su coste físico es objeto de debate: una realización en el modelo de circuito necesita \(\Theta(N)\) puertas por consulta, y las propuestas con coste logarítmico requieren hardware activo con tolerancia a errores aún no demostrado \citep{jaques2023qram}. \citet{aaronson2015} advirtió de que muchos algoritmos cuánticos con aceleración aparente trasladan el coste real a la carga de los datos. Cualquier comparación de costes debe, por tanto, declarar el modelo de acceso.
 
+En este Trabajo se adopta Q1 con datos cableados como modelo principal. La elección tiene tres ventajas. Primero, el coste es directamente contabilizable en puertas, sin depender de una arquitectura de memoria concreta. Segundo, el modelo es conservador: cualquier ventaja obtenida en él se mantiene, o mejora, en modelos con acceso más eficiente. Tercero, permite comparar de forma homogénea el ataque clásico y el cuántico, porque ambos procesan exactamente los mismos pares filtrados. El modelo Q2 se analiza de forma separada para identificar qué parte de la ventaja procede de la búsqueda sobre las subclaves y qué parte procede de la búsqueda sobre los datos.
+
 \section{Estado actual del criptoanálisis cuántico de cifradores simétricos}
 \label{sec:estado}
 
@@ -94,6 +122,8 @@ Los ataques cuánticos a cifradores simétricos incluyen tanto la búsqueda gen�
 \subsection{Búsqueda exhaustiva de la clave con Grover}
 
 El ataque cuántico genérico contra un cifrador con clave de \(\kappa\) bits es la búsqueda de Grover sobre el espacio de claves, con \(\approx\frac{\pi}{4}2^{\kappa/2}\) evaluaciones reversibles del cifrador. \citet{grassl2016} construyeron los primeros circuitos completos del oráculo de AES y estimaron sus recursos en qubits lógicos y puertas \(T\); \citet{jaques2020} redujeron esos costes e introdujeron en el análisis la restricción de profundidad máxima del circuito, que, por el resultado de \citet{zalka1999}, encarece notablemente la búsqueda. El proceso de estandarización poscuántica del NIST define sus categorías de seguridad precisamente en relación con el coste de este ataque sobre AES \citep{nist2016}. Esta búsqueda es la \emph{referencia} frente a la que debe medirse cualquier otro ataque cuántico de recuperación de clave.
+
+La comparación con Grover sobre la clave completa no es directa cuando el ataque diferencial recupera solo una parte de la clave. Para que sea homogénea, es necesario expresar ambos costes en la misma unidad y tener en cuenta que el ataque diferencial deja sin recuperar el resto de la clave. En el modelo de costes del Capítulo~\ref{chap:desarrollo} se explicita esta limitación y se presenta la comparación como una referencia de orden de magnitud, no como una equivalencia estricta.
 
 \subsection{Ataques basados en el algoritmo de Simon}
 
@@ -105,12 +135,12 @@ El algoritmo de Simon encuentra en tiempo polinómico el periodo oculto de una f
 
 \citet{kaplan2016diff} realizan el análisis más completo de las versiones cuánticas del criptoanálisis diferencial simple, del diferencial truncado y del lineal, en los modelos Q1 y Q2. Sus conclusiones principales son tres. En primer lugar, en el modelo Q2 la amplificación de amplitud permite encontrar un par correcto con \(O(\sqrt{1/p})\) consultas en superposición en lugar de \(O(1/p)\) consultas clásicas; la ganancia procede, por tanto, de la búsqueda sobre los \emph{datos}, no sobre las subclaves. En segundo lugar, la aceleración no es uniforme: los ataques diferenciales truncados y algunos lineales ganan menos que el diferencial simple. En tercer lugar, un ataque cuántico solo es significativo si resulta más barato que la búsqueda de Grover sobre la clave completa, lo que implica que el mejor diferencial para un ataque cuántico puede no coincidir con el mejor diferencial clásico.
 
-Trabajos posteriores han trasladado este razonamiento a otras familias de ataques estadísticos; por ejemplo, \citet{frixons2022} estudian versiones cuánticas de los ataques bumerán y los aplican a cifradores concretos.
+Trabajos posteriores han trasladado este razonamiento a otras familias de ataques estadísticos; por ejemplo, \citet{frixons2022} estudian versiones cuánticas de los ataques bumerán y los aplican a cifradores concretos. La conclusión común es que la ventaja cuántica depende críticamente del modelo de acceso y de la parte del ataque que se acelere.
 
 \section{Análisis crítico frente a las necesidades del Trabajo}
 \label{sec:critica}
 
-La Tabla~\ref{tab:estado} resume los trabajos revisados y valora si responden a la pregunta de investigación del Capítulo 1, que exige un coste total, una instancia concreta y un modelo de acceso explícito.
+La Tabla~\ref{tab:estado} resume los trabajos revisados y valora si responden a la pregunta de investigación del Capítulo~\ref{chap:introduccion}, que exige un coste total, una instancia concreta y un modelo de acceso explícito.
 
 \begin{table}[H]
 \centering
@@ -132,3 +162,32 @@ Trabajo & Modelo & Técnica & Limitación respecto de este Trabajo \\
 \end{table}
 
 Del análisis se desprenden tres carencias que este Trabajo aborda. Primera: en los trabajos revisados, la aceleración de la búsqueda de subclaves se expresa en número de consultas, sin un oráculo de puntuación concreto ni una estimación de sus recursos. Segunda: la comparación habitual con la búsqueda clásica exhaustiva de la subclave ignora las optimizaciones del ataque clásico real (filtrado y contadores) y la referencia cuántica pertinente, que es Grover sobre la clave completa. Tercera: el efecto de las constantes, como el factor \(22{,}5\) de Dürr--Høyer, no se ha evaluado para los tamaños de subclave pequeños que son habituales en los ataques de última ronda, donde puede anular la ventaja asintótica. El Trabajo aborda estas carencias sobre una instancia en la que todas las magnitudes pueden calcularse de forma exacta.
+
+La Tabla~\ref{tab:notacion} recoge la notación principal que se utiliza en los capítulos siguientes.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.20\textwidth} p{0.70\textwidth}}
+\hline\hline
+Símbolo & Significado \\
+\hline
+\(n\) & Longitud del bloque del cifrador, en bits \\
+\(R\) & Número de rondas del cifrador \\
+\(K\) & Clave maestra del cifrador \\
+\(K_r\) & Subclave de la ronda \(r\) \\
+\(b\) & Número de bits de subclave atacados \\
+\(N\) & Número de pares de textos generados \\
+\(N'\) & Número de pares que superan el filtro \\
+\(p\) & Probabilidad de la característica diferencial \\
+\(\beta\) & Tasa de filtrado para un par incorrecto \\
+\(\alpha\) & Número medio de candidatos sugeridos por un par filtrado \\
+\(A(k)\) & Puntuación del candidato \(k\) \\
+\(\theta\) & Umbral de la búsqueda de Grover con umbral \\
+\(m\) & Número de qubits del contador reversible \\
+\(\kappa\) & Longitud de la clave completa, en bits \\
+\hline
+\end{tabular}
+\caption[Notación principal]{Notación principal utilizada en la memoria. Fuente: elaboración propia.}
+\label{tab:notacion}
+\end{table}

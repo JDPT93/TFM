@@ -1,7 +1,132 @@
-\chapter{Apéndices}
+\chapter{Derivaciones matemáticas}
+\label{app:derivaciones}
 
-Aquí se pueden poner desarrollos matemáticos engorrosos de los que se puede prescindir en el cuerpo principal de la memoria u otros añadidos que aportan información pero no encajan correctamente en las secciones anteriores.
+Este anexo recoge, con el detalle que exigiría una verificación manual, los cálculos que en el cuerpo principal se presentan resumidos: la tabla de distribución de diferencias (DDT) de la S-caja, la probabilidad de la característica diferencial, la tasa de filtrado, el número de candidatos por par, la relación señal/ruido y el tamaño del contador reversible. Todas las magnitudes del Capítulo~\ref{chap:desarrollo} pueden recalcularse a partir de las tablas y ecuaciones de este anexo.
 
-\vspace{\baselineskip}
+\section{Tabla de distribución de diferencias de la S-caja}
 
-Se pueden poner tantos apéndices como sean necesarios.
+Para una S-caja biyectiva \(S:\{0,1\}^4\to\{0,1\}^4\), la entrada \(\mathrm{DDT}_S[\Delta x][\Delta y]\) cuenta el número de valores de entrada \(x\) tales que \(S(x)\oplus S(x\oplus\Delta x)=\Delta y\):
+\begin{equation}
+ \mathrm{DDT}_S[\Delta x][\Delta y]=\#\{x\in\{0,1\}^4 : S(x)\oplus S(x\oplus\Delta x)=\Delta y\}.
+ \label{eq:ddt-def}
+\end{equation}
+La Tabla~\ref{tab:ddt} muestra la DDT completa de la S-caja de la Tabla~\ref{tab:sbox}. Las filas corresponden a la diferencia de entrada \(\Delta x\) y las columnas a la diferencia de salida \(\Delta y\), ambas en hexadecimal.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{c|*{16}{c}}
+\hline\hline
+\(\Delta x\backslash\Delta y\) & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & A & B & C & D & E & F \\
+\hline
+0 & 16 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+1 & 0 & 0 & 0 & 2 & 0 & 0 & 0 & 2 & 0 & 2 & 4 & 0 & 4 & 2 & 0 & 0 \\
+2 & 0 & 0 & 0 & 2 & 0 & 6 & 2 & 2 & 0 & 2 & 0 & 0 & 0 & 0 & 2 & 0 \\
+3 & 0 & 0 & 2 & 0 & 2 & 0 & 0 & 0 & 0 & 4 & 2 & 0 & 2 & 0 & 0 & 4 \\
+4 & 0 & 0 & 0 & 2 & 0 & 0 & 6 & 0 & 0 & 2 & 0 & 4 & 2 & 0 & 0 & 0 \\
+5 & 0 & 4 & 0 & 0 & 0 & 2 & 2 & 0 & 0 & 0 & 4 & 0 & 2 & 0 & 0 & 2 \\
+6 & 0 & 0 & 0 & 4 & 0 & 4 & 0 & 0 & 0 & 0 & 0 & 0 & 2 & 2 & 2 & 2 \\
+7 & 0 & 0 & 2 & 2 & 2 & 0 & 2 & 0 & 0 & 2 & 2 & 0 & 0 & 0 & 0 & 4 \\
+8 & 0 & 0 & 0 & 0 & 0 & 0 & 2 & 2 & 0 & 0 & 0 & 4 & 0 & 4 & 2 & 2 \\
+9 & 0 & 2 & 0 & 0 & 2 & 0 & 0 & 4 & 2 & 0 & 2 & 2 & 2 & 0 & 0 & 0 \\
+A & 0 & 2 & 2 & 0 & 0 & 0 & 0 & 0 & 6 & 0 & 0 & 2 & 0 & 0 & 4 & 0 \\
+B & 0 & 0 & 8 & 0 & 0 & 2 & 0 & 2 & 0 & 0 & 0 & 0 & 0 & 2 & 0 & 2 \\
+C & 0 & 2 & 0 & 0 & 2 & 2 & 2 & 0 & 0 & 0 & 0 & 2 & 0 & 6 & 0 & 0 \\
+D & 0 & 4 & 0 & 0 & 0 & 0 & 0 & 4 & 2 & 0 & 2 & 0 & 2 & 0 & 2 & 0 \\
+E & 0 & 0 & 2 & 4 & 2 & 0 & 0 & 0 & 6 & 0 & 0 & 0 & 0 & 0 & 2 & 0 \\
+F & 0 & 2 & 0 & 0 & 6 & 0 & 0 & 0 & 0 & 4 & 0 & 2 & 0 & 0 & 2 & 0 \\
+\hline
+\end{tabular}
+\caption[DDT de la S-caja]{Tabla de distribución de diferencias de la S-caja del cifrador de Heys, en hexadecimal. Cada fila suma \(16\). Fuente: elaboración propia.}
+\label{tab:ddt}
+\end{table}
+
+La tabla satisface las dos propiedades que se usan en la memoria. La fila y la columna de diferencia nula contienen un único valor igual a \(16\), porque \(S\) es biyectiva. La suma de cada fila es \(2^4=16\), porque para cada \(\Delta x\) los \(16\) valores de \(x\) se reparten entre las diferencias de salida. Además, la DDT es simétrica en el sentido de que \(\mathrm{DDT}[\Delta x][\Delta y]=\mathrm{DDT}[\Delta y][\Delta x]\), propiedad que no se emplea en el ataque pero sirve como comprobación.
+
+Las filas que intervienen en la característica son la \(\texttt{B}\), la \(\texttt{4}\) y la \(\texttt{2}\), y la fila \(\texttt{6}\) que define el filtro. Sus entradas no nulas son:
+{\small
+\begin{align}
+ \text{fila }\texttt{B}:&\quad \mathrm{DDT}[\texttt{B}][\texttt{2}]=8,\quad \mathrm{DDT}[\texttt{B}][\texttt{5}]=\mathrm{DDT}[\texttt{B}][\texttt{7}]=\mathrm{DDT}[\texttt{B}][\texttt{D}]=\mathrm{DDT}[\texttt{B}][\texttt{F}]=2; \\
+ \text{fila }\texttt{4}:&\quad \mathrm{DDT}[\texttt{4}][\texttt{6}]=6,\quad \mathrm{DDT}[\texttt{4}][\texttt{B}]=4,\quad \mathrm{DDT}[\texttt{4}][\texttt{3}]=\mathrm{DDT}[\texttt{4}][\texttt{9}]=\mathrm{DDT}[\texttt{4}][\texttt{C}]=2; \\
+ \text{fila }\texttt{2}:&\quad \mathrm{DDT}[\texttt{2}][\texttt{5}]=6,\quad \mathrm{DDT}[\texttt{2}][\texttt{3}]=\mathrm{DDT}[\texttt{2}][\texttt{6}]=\mathrm{DDT}[\texttt{2}][\texttt{7}]=\mathrm{DDT}[\texttt{2}][\texttt{9}]=\mathrm{DDT}[\texttt{2}][\texttt{E}]=2; \\
+ \text{fila }\texttt{6}:&\quad \mathrm{DDT}[\texttt{6}][\texttt{3}]=\mathrm{DDT}[\texttt{6}][\texttt{5}]=4,\quad \mathrm{DDT}[\texttt{6}][\texttt{C}]=\mathrm{DDT}[\texttt{6}][\texttt{D}]=\mathrm{DDT}[\texttt{6}][\texttt{E}]=\mathrm{DDT}[\texttt{6}][\texttt{F}]=2.
+\end{align}}
+De la fila \(\texttt{6}\) se deduce que el conjunto de salidas compatibles con la entrada \(\texttt{6}\) es \(\mathcal{Y}=\{\texttt{3},\texttt{5},\texttt{C},\texttt{D},\texttt{E},\texttt{F}\}\), usado en el filtro de la Ecuación~\ref{eq:filtro}.
+
+\section{Probabilidad de la característica}
+
+La característica de la Tabla~\ref{tab:caracteristica} activa tres S-cajas en las rondas 1 a 3, con transiciones \(\texttt{B}\to\texttt{2}\), \(\texttt{4}\to\texttt{6}\) y dos copias de \(\texttt{2}\to\texttt{5}\). Bajo la hipótesis de que las rondas son independientes (cifrador de Markov), la probabilidad de la característica es el producto de las probabilidades de cada transición, cada una igual a la entrada de la DDT dividida por \(2^4=16\):
+{\small
+\begin{equation}
+ p=\frac{\mathrm{DDT}[\texttt{B}][\texttt{2}]}{16}\cdot\frac{\mathrm{DDT}[\texttt{4}][\texttt{6}]}{16}\cdot\left(\frac{\mathrm{DDT}[\texttt{2}][\texttt{5}]}{16}\right)^2
+ =\frac{8}{16}\cdot\frac{6}{16}\cdot\left(\frac{6}{16}\right)^2
+ =\frac{8\cdot6\cdot6\cdot6}{16^4}
+ =\frac{1728}{65\,536}=\frac{27}{1024}.
+ \label{eq:ddt-p}
+\end{equation}}
+El valor decimal es \(p\approx0{,}02637\), es decir, \(p\approx2^{-5{,}25}\), y el número medio de pares por cada par correcto es \(1/p=1024/27\approx37{,}9\).
+
+\section{Tasa de filtrado}
+
+Para un par incorrecto se supone que la diferencia de texto cifrado \(\Delta C\) es uniforme sobre \(\{0,1\}^{16}\) (hipótesis S2). El filtro de la Ecuación~\ref{eq:filtro} exige que los fragmentos \(1\) y \(3\) sean nulos, lo que fija \(8\) bits y tiene probabilidad \(2^{-8}\), y que los fragmentos \(2\) y \(4\) pertenezcan a \(\mathcal{Y}\), de tamaño \(6\), lo que tiene probabilidad \((6/16)^2\) por ser independientes entre sí. Por tanto,
+\begin{equation}
+ \beta=2^{-8}\left(\frac{6}{16}\right)^2=\frac{1}{256}\cdot\frac{36}{256}=\frac{36}{65\,536}=\frac{9}{16\,384}\approx5{,}49\cdot10^{-4}.
+ \label{eq:ddt-beta}
+\end{equation}
+El número esperado de pares supervivientes es \(N'\approx N(p+\beta)\). Para \(N=5000\):
+\begin{equation}
+ N'\approx5000\left(\frac{27}{1024}+\frac{9}{16\,384}\right)\approx5000\,(0{,}026367+0{,}000549)\approx134{,}6,
+\end{equation}
+que coincide con el valor de la Tabla~\ref{tab:estadistica}. La desviación observada en la simulación (\(N'=161\)) se explica por la no uniformidad de \(\Delta C\), discutida en la Sección~\ref{sec:eval-contraste}.
+
+\section{Número de candidatos por par}
+
+Si un par supera el filtro, la diferencia en el fragmento activo \(j\) es \(\delta_j\in\mathcal{Y}\). Para cada valor de \(k_j\), la condición de compatibilidad es que exista \(x\) con \(S(x)\oplus S(x\oplus\texttt{6})=\delta_j\), y el número de tales \(x\) es precisamente \(\mathrm{DDT}[\texttt{6}][\delta_j]\). Para un par incorrecto, \(\delta_j\) se distribuye uniformemente sobre los seis valores de \(\mathcal{Y}\), de modo que el número medio de candidatos por fragmento es
+\begin{equation}
+ \overline{c}_{\text{inc}}=\frac{1}{6}\sum_{\delta\in\mathcal{Y}}\mathrm{DDT}[\texttt{6}][\delta]
+ =\frac{4+4+2+2+2+2}{6}=\frac{16}{6}=\frac{8}{3}.
+\end{equation}
+Con dos fragmentos activos e independientes, \(\alpha=(8/3)^2=64/9\approx7{,}11\) candidatos por par incorrecto.
+
+Para un par correcto, \(\delta_j\) toma cada valor con probabilidad \(\mathrm{DDT}[\texttt{6}][\delta]/16\), y el número medio de candidatos por fragmento es
+{\small
+\begin{equation}
+ \overline{c}_{\text{cor}}=\frac{1}{16}\sum_{\delta}\mathrm{DDT}[\texttt{6}][\delta]^2
+ =\frac{4^2+4^2+2^2+2^2+2^2+2^2}{16}=\frac{16+16+4+4+4+4}{16}=\frac{48}{16}=3,
+\end{equation}}
+es decir, \(3^2=9\) candidatos por par correcto.
+
+\section{Relación señal/ruido}
+
+La relación señal/ruido de una característica diferencial se define como el cociente entre la probabilidad de que el candidato correcto reciba un voto y la probabilidad de que lo reciba un candidato incorrecto. Con \(b\) bits de subclave, \(2^b\) candidatos y un par correcto por cada \(1/p\) pares:
+\begin{equation}
+ S/N=\frac{p\cdot2^b}{\alpha\cdot\beta}.
+ \label{eq:ddt-sn}
+\end{equation}
+Sustituyendo los valores de la instancia (\(b=8\), \(p=27/1024\), \(\alpha=64/9\), \(\beta=9/16\,384\)):
+\begin{equation}
+ S/N=\frac{\frac{27}{1024}\cdot256}{\frac{64}{9}\cdot\frac{9}{16\,384}}
+ =\frac{\frac{6912}{1024}}{\frac{64}{16\,384}}
+ =\frac{6{,}75}{0{,}00390625}=1728.
+\end{equation}
+Con la tasa efectiva \(\beta_{\mathrm{ef}}\approx5{,}3\cdot10^{-3}\) medida en la evaluación, el denominador crece y
+\begin{equation}
+ S/N_{\mathrm{ef}}=\frac{6{,}75}{\frac{64}{9}\cdot5{,}3\cdot10^{-3}}\approx\frac{6{,}75}{0{,}0377}\approx179,
+\end{equation}
+valor que se redondea a \(180\) en la Tabla~\ref{tab:estadistica}. La relación sigue siendo alta, lo que garantiza que el candidato correcto se separa de los incorrectos con \(N=5000\).
+
+\section{Tamaño del contador y umbral}
+
+El contador reversible almacena la puntuación \(A(k)\), que puede tomar cualquier valor entero entre \(0\) y \(N'\). Para representar todos ellos en binario se necesitan
+\begin{equation}
+ m=\left\lceil\log_2(N'+1)\right\rceil
+ \label{eq:ddt-m}
+\end{equation}
+bits. Para \(N'=135\) (predicción idealizada con \(N=5000\)), \(m=\lceil\log_2 136\rceil=\lceil7{,}09\rceil=8\); para el valor empírico \(N'=161\), \(m=\lceil\log_2 162\rceil=\lceil7{,}34\rceil=8\). Para la versión reducida con \(N=1000\), \(N'\approx32\) y \(m=\lceil\log_2 33\rceil=6\). Estos valores coinciden con los de la Tabla~\ref{tab:recursos-teoricos}.
+
+El umbral \(\theta\) se fija entre la puntuación esperada del candidato correcto y la máxima puntuación de los incorrectos. Con la notación del Capítulo~\ref{chap:evaluacion}, la separación viene dada por el margen
+\begin{equation}
+ \text{margen}=\min_{\text{semillas}}A(k^{*})-\max_{\text{semillas}}\max_{k\neq k^{*}}A(k),
+\end{equation}
+donde \(k^{*}\) es la subclave correcta. La evaluación experimental comprueba que este margen es positivo en las 30 semillas, con un valor medio de \(69\) para \(b=4\) y \(N=5000\), lo que permite fijar un umbral seguro y emplear una búsqueda de Grover con una única solución marcada.

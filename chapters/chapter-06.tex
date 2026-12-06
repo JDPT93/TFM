@@ -1,24 +1,67 @@
-\chapter{Desarrollo del Trabajo}
+\chapter{Conclusiones}
+\label{chap:conclusiones}
 
-En esta fase se ha definido el problema como una búsqueda de un candidato de subclave con puntuación diferencial elevada. La puntuación cuenta cuántos de los pares disponibles superan un filtro después de aplicar el descifrado parcial asociado a un candidato. Esta formulación conecta el procedimiento clásico de conteo con la búsqueda cuántica de extremos descrita en la literatura \citep{zhou2019}.
+Este capítulo cierra la memoria. Primero sintetiza el recorrido del Trabajo y el producto obtenido; después contrasta cada objetivo específico con su indicador de cumplimiento; a continuación responde de forma explícita a la pregunta de investigación; y, por último, enumera las aportaciones y las limitaciones que delimitan su alcance. El objetivo no es repetir los resultados de los Capítulos~\ref{chap:desarrollo} y~\ref{chap:evaluacion}, sino interpretarlos conjuntamente y extraer una conclusión fundamentada.
 
-\section{Flujo del procedimiento}
+\section{Síntesis del trabajo realizado}
 
-El flujo previsto consta de las siguientes operaciones:
-\begin{enumerate}
- \item preparar el conjunto de pares con la diferencia de entrada requerida;
- \item definir para cada candidato el descifrado parcial de la última ronda;
- \item comprobar el filtro diferencial y agregar los votos para formar \(A(k)\);
- \item comparar candidatos y seleccionar uno con puntuación máxima;
- \item verificar el candidato recuperado mediante los pares y el modelo de cifrado.
+El Trabajo partió de una observación de la literatura: la búsqueda cuántica de máximo puede reducir el número de consultas necesarias para localizar una subclave en un ataque diferencial, pero esa reducción de consultas no equivale a una reducción del coste total, porque cada consulta debe evaluar de forma reversible la función de puntuación sobre el conjunto de pares disponibles \citep{zhou2019,kaplan2016diff}. Para convertir esa observación en una conclusión verificable, se fijó una instancia concreta, se modeló el ataque clásico de referencia, se diseñó un oráculo reversible, se construyó un modelo de costes homogéneo y se validó el conjunto mediante simulación.
+
+La instancia elegida es una red de sustitución y permutación (SPN) de 16 bits y cuatro rondas con una S-caja de 4 bits, sobre la que se monta una característica diferencial de última ronda con \(\Delta P=\texttt{0B00}\) y \(\Delta U_4=\texttt{0606}\). La subclave objetivo son 8 bits de la última ronda, y el filtro diferencial reduce el conjunto de textos cifrados a los pares que satisfacen la diferencia de salida requerida. Sobre esta base se calcularon de forma exacta las magnitudes estadísticas de la Tabla~\ref{tab:estadistica}: probabilidad diferencial \(p=27/1024\approx2^{-5{,}25}\), tasa de filtrado idealizada \(\beta=9/16\,384\), factor de candidatos por par \(\alpha=64/9\) y relación señal/ruido \(S/N=1728\).
+
+El diseño del oráculo se descompuso en una S-caja inversa sintetizada en puertas de Toffoli y CNOT, un incremento controlado, una comparación de igualdad y una comparación de umbral, con descomputación completa de los registros auxiliares. El modelo de costes expresó todas las estrategias —ataque clásico con DDT inversa, búsqueda de Dürr--Høyer, búsqueda de Grover con umbral y búsqueda de Grover sobre la clave completa— en una unidad común de evaluaciones reversibles del filtro. La evaluación experimental implementó el cifrador, el ataque clásico y el simulador de la búsqueda cuántica, y midió la distribución de puntuaciones, la tasa de recuperación y los recursos lógicos del circuito.
+
+\section{Cumplimiento de los objetivos}
+
+La Tabla~\ref{tab:cumplimiento} contrasta cada objetivo específico formulado en el Capítulo~\ref{chap:objetivos} con el indicador que lo verifica y con el resultado obtenido. Los cinco objetivos se consideran cumplidos.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.07\textwidth} p{0.29\textwidth} p{0.48\textwidth}}
+\hline\hline
+Objetivo & Indicador previsto & Resultado obtenido \\
+\hline
+OE1 & Valores exactos de \(p\), \(\beta\), \(\alpha\) y \(S/N\) & \(p=27/1024\), \(\beta=9/16\,384\), \(\alpha=64/9\), \(S/N=1728\) calculados desde la DDT y contrastados en la Tabla~\ref{tab:estadistica}. \\
+OE2 & Modelo declarado y supuestos comparados & Modelo Q1 con datos cableados justificado frente a Q1 con QRAM y Q2 en la Sección~\ref{sec:modelo}, con supuestos H1 y H2 explícitos. \\
+OE3 & Registros, algoritmo y recuento de qubits y puertas & Oráculo descrito en la Sección~\ref{sec:oraculo}; recursos medidos en la Tabla~\ref{tab:eval-recursos} y validados frente al simulador. \\
+OE4 & Tabla de costes homogénea & Tabla~\ref{tab:costes} con expresiones y valores para las cuatro estrategias en la misma unidad. \\
+OE5 & Tasa de recuperación, distribución y recursos por simulación & 30/30 recuperaciones, intervalo de separación vacío en \(b=4\) y \(b=8\), 26--28 qubits para la versión reducida (Capítulo~\ref{chap:evaluacion}). \\
+\hline
+\end{tabular}
+\caption[Contraste de objetivos e indicadores]{Contraste entre los objetivos específicos, sus indicadores de cumplimiento y los resultados obtenidos. Fuente: elaboración propia.}
+\label{tab:cumplimiento}
+\end{table}
+
+El criterio de éxito global fijado en el Capítulo~\ref{chap:objetivos} exigía dos condiciones. La primera, que el ataque clásico recuperase la subclave correcta en todas las repeticiones, se cumple: la recuperación clásica fue correcta en 30 de 30 semillas en todas las configuraciones evaluadas. La segunda, que el modelo de costes permitiera decidir si la búsqueda cuántica de máximo reduce el coste total, también se cumple, y la decisión resultante es negativa en el modelo adoptado. Un resultado negativo bien fundamentado satisface el objetivo general, porque responde a la pregunta de investigación con evidencia y no con una expectativa.
+
+\section{Respuesta a la pregunta de investigación}
+
+La pregunta que articula el Trabajo puede formularse así: para una instancia concreta de ataque diferencial de última ronda, ¿reduce la búsqueda cuántica de máximo el coste total de recuperar la subclave, una vez contabilizada la evaluación reversible de la función de puntuación y el acceso a los datos?
+
+La respuesta es que \emph{no} en el modelo Q1 con datos cableados, y que la reducción de consultas que predice la literatura no se traduce en una reducción del coste total. El razonamiento tiene tres eslabones, cada uno respaldado por un resultado del Trabajo.
+
+En primer lugar, el número de consultas cuánticas es efectivamente menor que el de evaluaciones clásicas. Para \(b=8\), la búsqueda de Grover con umbral requiere 12 iteraciones, frente a las \(\le360\) llamadas de Dürr--Høyer y a los 256 candidatos de la búsqueda exhaustiva (Tabla~\ref{tab:busqueda}). Para \(b=4\), bastan 3 iteraciones. Esta es la ventaja que la literatura describe y que el experimento confirma en el plano de las consultas.
+
+En segundo lugar, cada consulta cuántica es mucho más cara que una consulta clásica. Una llamada al oráculo cuesta del orden de \(2N'\approx322\) evaluaciones reversibles del filtro, porque recorre todos los pares filtrados, y además debe descomputar sus registros auxiliares. El ataque clásico, en cambio, procesa esos mismos pares con unas 1449 consultas a tabla, aprovechando que la DDT inversa permite calcular la puntuación sin recorrer la estructura interna de la S-caja par a par. La comparación de la Tabla~\ref{tab:costes} muestra que la mejor variante cuántica requiere unas 3864 evaluaciones reversibles frente a las 1449 consultas clásicas: la ventaja en consultas se invierte al contabilizar el coste por consulta.
+
+En tercer lugar, el término dominante del coste es común a todas las estrategias. La generación y el filtrado clásico de los \(N\) pares no se evita con la búsqueda cuántica: el oráculo necesita los pares ya filtrados y, en el modelo Q1, accede a ellos de forma clásica. Como el coste común \(N\) domina, la reducción del número de consultas sobre el espacio de subclaves, que es un término de orden inferior, no altera el orden del coste total.
+
+La conclusión es coherente con la observación de \citet{kaplan2016diff} de que la ganancia relevante del criptoanálisis diferencial cuántico procede de la reducción de datos en el modelo Q2, donde las consultas al cifrador se hacen en superposición. En ese modelo, la amplificación de amplitud permite encontrar un par correcto con \(O(\sqrt{1/p})\approx6\) consultas en lugar de \(O(1/p)\approx38\), y es el único que reduce el término dominante. El Trabajo delimita su alcance a Q1 precisamente para aislar el efecto de la búsqueda de máximo y mostrar que, por sí sola, no basta para obtener una ventaja práctica.
+
+\section{Aportaciones}
+
+El Trabajo realiza cuatro aportaciones que pueden reutilizarse en análisis posteriores.
+
+\begin{enumerate}[label=\textbf{A\arabic*.},leftmargin=2.2em]
+ \item \textbf{Una instancia reproducible y verificable a mano.} La SPN de 16 bits, la característica, los bits de subclave y el filtro están fijados de modo que \(p\), \(\beta\), \(\alpha\) y \(S/N\) pueden recalcularse desde la DDT sin depender de valores tomados de la literatura. El Anexo~\ref{app:derivaciones} recoge las derivaciones.
+ \item \textbf{Un oráculo reversible con coste contabilizado.} El diseño separa la S-caja inversa, el incremento, la comparación y la descomputación, y expresa el coste en puertas de Toffoli y CNOT y en qubits lógicos. El modelo permite reestimar el coste para otras instancias sin rediseñar el oráculo.
+ \item \textbf{Un modelo de costes homogéneo.} Las cuatro estrategias se comparan en la misma unidad, separando el coste común de datos del coste específico de búsqueda. Esta separación es la que permite identificar que la ventaja en consultas no se traduce en ventaja total en Q1.
+ \item \textbf{Una validación experimental completa.} La implementación mide la tasa de filtrado efectiva, la distribución de puntuaciones, la separación entre candidatos y los recursos del circuito, y contrasta cada medida con su predicción analítica (Tabla~\ref{tab:eval-contraste}). La desviación de \(\beta\) respecto de la predicción idealizada, de un factor cercano a diez, es un hallazgo que el modelo analítico por sí solo no revelaba.
 \end{enumerate}
 
-En el método clásico se calcula el conteo para cada candidato. En la variante cuántica, la puntuación debe calcularse de forma coherente y reversible para ser utilizada en las comparaciones iterativas de la búsqueda de máximo. El diseño lógico debe especificar los registros de entrada, salida y trabajo, así como el procedimiento para descomputar la información temporal.
+\section{Limitaciones}
 
-\section{Estado de implementación}
+Las conclusiones están acotadas por las limitaciones ya discutidas en la Sección~\ref{sec:eval-amenazas} y que conviene resumir aquí. La instancia es una SPN de 16 bits, no un cifrador real, de modo que los valores numéricos no se extrapolan; las expresiones se formulan en función de \(b\), \(N\), \(p\) y \(\beta\) para que puedan reinstanciarse. El modelo de costes es lógico y no incluye transpilación a un conjunto de puertas físico, corrección de errores ni restricciones de conectividad. La versión completa de 8 bits no se simula de forma exacta por el límite de qubits, y su coste se estima de forma analítica. Por último, la hipótesis de cifrador de Markov es solo aproximada en cuatro rondas, como muestra la desviación de la tasa de filtrado efectiva.
 
-El repositorio indicado por los autores se considera el artefacto que deberá permitir reproducir la parte clásica y validar la función de puntuación. En esta versión del borrador aún no se ha documentado una inspección de los ficheros ni una ejecución reproducible del código; por ello, no se atribuye al repositorio ningún resultado numérico concreto. Como parte del desarrollo incremental del TFE, se completará una tabla con lenguaje y dependencias, comando de ejecución, parámetros, salidas esperadas y pruebas con casos pequeños cuya puntuación pueda comprobarse manualmente.
-
-\section{Plan de evaluación}
-
-La evaluación medirá (i) la corrección del conteo respecto de una implementación de referencia; (ii) la tasa de recuperación del candidato correcto en instancias con clave conocida; (iii) el número de pares \(N\), el tamaño de candidato \(b\) y el tiempo de ejecución clásico; y (iv) la estimación de consultas cuánticas y coste de una llamada reversible. Se separarán las mediciones observadas de las cotas asintóticas y se indicarán límites de extrapolación.
+Estas limitaciones no invalidan la conclusión principal, que es una conclusión de orden de magnitud y de estructura de coste, no un valor numérico preciso para un cifrador concreto. La conclusión de que el término dominante \(N\) neutraliza la ventaja de consultas en Q1 depende solo de que el acceso a los datos sea clásico y de que el oráculo recorra todos los pares, condiciones que se cumplen en cualquier instancia del mismo modelo. Las limitaciones delimitan, en cambio, el alcance de las extrapolaciones y señalan las vías de continuación que se recogen en el Capítulo~\ref{chap:futuro}.

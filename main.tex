@@ -4,37 +4,57 @@
 \usepackage[nottoc]{tocbibind}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 
 \hypersetup{
-	colorlinks   = true, %Colours links instead of ugly boxes
-	urlcolor     = blue, %Colour for external hyperlinks
-	linkcolor    = black, %Colour of internal links
-	citecolor   = red %Colour of citations
+	colorlinks   = true,
+	urlcolor     = blue,
+	linkcolor    = black,
+	citecolor    = red
 }
 
-% Notación
 \newcommand{\ket}[1]{\lvert #1\rangle}
 \newcommand{\bra}[1]{\langle #1\rvert}
 \floatname{algorithm}{Algoritmo}
 \renewcommand{\algorithmicrequire}{\textbf{Entrada:}}
 \renewcommand{\algorithmicensure}{\textbf{Salida:}}
 
-%---------------------------
-%título de la asignatura, trabajo y autor
-%---------------------------
-\subject{Trabajo Fin de Estudio}
+\lstset{
+	basicstyle=\ttfamily\footnotesize,
+	breaklines=true,
+	breakatwhitespace=false,
+	columns=fullflexible,
+	frame=single,
+	numbers=left,
+	numberstyle=\tiny,
+	keywordstyle=\color{blue!70!black},
+	commentstyle=\color{green!45!black},
+	stringstyle=\color{red!60!black},
+	showstringspaces=false,
+	captionpos=b,
+	language=Python
+}
+
+\subject{Trabajo Fin de Estudios}
 \title{Recuperación cuántica de subclaves mediante criptoanálisis diferencial}
 \author{José Daniel Pérez Torres, Enrique Prada Vázquez}
 \profesor{Miguel Ángel Sánchez Martínez}
 \date{Noviembre de 2026}
 
-%---------------------------
 \begin{document}
 \renewcommand{\listfigurename}{Índice de figuras}
 \renewcommand{\listtablename}{Índice de tablas}
 \renewcommand{\contentsname}{Índice de contenidos}
 \renewcommand{\figurename}{Figura}
 \renewcommand{\tablename}{Tabla}
+\renewcommand{\bibname}{Referencias}
 
 \maketitle
 
@@ -42,13 +62,12 @@
 
 \tableofcontents
 
-% \listoffigures % Se incluirá cuando la memoria contenga figuras.
+\listoffigures
 
 \listoftables
 
-% Entrega 3: Resumen y Abstract (semana 14 de la programación).
-% \include{abstracts/abstract-es}
-% \include{abstracts/abstract-en}
+\include{abstracts/abstract-es}
+\include{abstracts/abstract-en}
 
 \mainmatter
 
@@ -57,14 +76,13 @@
 \include{chapters/chapter-03}
 \include{chapters/chapter-04}
 \include{chapters/chapter-05}
-% Entrega 3: Evaluación (semana 13) y Conclusiones (semana 14).
-% \include{chapters/chapter-06}
-% \include{chapters/chapter-07}
+\include{chapters/chapter-06}
+\include{chapters/chapter-07}
 
 \include{bibliography}
 
-% Entrega 3: artículo de investigación (anexo obligatorio) y apéndices.
-% \appendix
-% \include{appendices/appendix-a}
+\appendix
+\include{appendices/appendix-a}
+\include{appendices/appendix-b}
 
 \end{document}

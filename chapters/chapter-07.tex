@@ -1,5 +1,34 @@
-\chapter{Conclusiones}
+\chapter{Trabajo futuro}
+\label{chap:futuro}
 
-Las conclusiones definitivas se redactarán una vez completada la evaluación experimental. De forma provisional, el análisis desarrollado hasta el momento en el TFE indica que la búsqueda cuántica de máximo puede reducir el número de consultas sobre el espacio de subclaves, mientras que la puntuación continúa dependiendo del volumen de datos y de un oráculo reversible cuyo coste debe contabilizarse. La magnitud de la ventaja total no puede establecerse hasta fijar y reproducir la instancia concreta.
+Las conclusiones del Capítulo~\ref{chap:conclusiones} identifican con precisión dónde se pierde la ventaja cuántica en el modelo Q1 y qué condiciones habría que cambiar para recuperarla. Este capítulo ordena esas condiciones en líneas de trabajo futuro, de la más inmediata a la más ambiciosa, e indica en cada caso qué resultado permitiría decidir si la línea es viable.
 
-El trabajo futuro inmediato consiste en inspeccionar y documentar el código fuente, verificar la función de conteo frente a casos pequeños, ejecutar experimentos con parámetros registrados y construir el circuito reversible correspondiente. La evaluación final deberá considerar también la carga coherente de datos, profundidad, número de qubits, precisión de la búsqueda y supuestos de acceso al cifrador. Estas tareas permitirán distinguir una mejora de complejidad en consultas de una aceleración práctica.
+\section{Extensión al modelo Q2 con consultas en superposición}
+
+La línea de trabajo futuro más directa es trasladar el análisis al modelo Q2, en el que las consultas al cifrador se realizan en superposición. La observación de \citet{kaplan2016diff} y los resultados del Capítulo~\ref{chap:desarrollo} sugieren que la amplificación de amplitud reduce el término \(N\), que es el dominante en Q1, al permitir encontrar un par correcto con \(O(\sqrt{1/p})\) consultas en lugar de \(O(1/p)\). El trabajo futuro consistiría en construir un oráculo que integre la búsqueda del par correcto y la evaluación de la puntuación en una sola estructura coherente, y en medir si la reducción del término \(N\) compensa el coste adicional de mantener la superposición sobre las entradas del cifrador.
+
+El resultado que decidiría la viabilidad de esta línea es una comparación del coste total en Q2 con el ataque clásico, expresada en la misma unidad del modelo de costes del Capítulo~\ref{chap:desarrollo}. Si la reducción de \(N\) no compensa el coste de la superposición, la ventaja seguiría siendo teórica. La dificultad principal es que el oráculo de Q2 debe evaluar el cifrador de forma reversible sobre una superposición de pares, lo que exige una síntesis reversible completa del cifrador y no solo del filtro de última ronda.
+
+\section{Acceso cuántico a los datos y QRAM}
+
+Una segunda línea estudia el modelo Q1 con memoria cuántica de acceso aleatorio (QRAM) y conteo cuántico. El conteo cuántico estimaría \(A(k)\) con \(O(\sqrt{N'}/\varepsilon)\) consultas en lugar de recorrer los \(N'\) pares \citep{bht1998counting}. Para \(N'\approx161\), la ganancia potencial es de un orden de magnitud como máximo, y desaparece si cada consulta a la QRAM cuesta \(\Theta(N')\) puertas, como ocurre en su realización en el modelo de circuito \citep{jaques2023qram}. El trabajo futuro consistiría en incorporar el coste de la QRAM al modelo y en determinar para qué tamaños de \(N'\) la ganancia de consultas supera el coste de acceso. Además, las puntuaciones aproximadas del conteo cuántico invalidan la garantía de Dürr--Høyer, que supone comparaciones exactas, de modo que habría que analizar la búsqueda con umbral en presencia de error de estimación.
+
+\section{Ejecución en hardware real y corrección de errores}
+
+El modelo de costes del Trabajo es lógico. Una línea natural es trasladarlo a un modelo físico que incluya la transpilación a un conjunto de puertas nativo, la conectividad del dispositivo y la corrección de errores. La versión reducida del oráculo, con 26--28 qubits lógicos y hasta 60\,318 puertas de Toffoli, sería el primer candidato para una ejecución en un simulador con ruido y, más adelante, en hardware. El resultado que decidiría la viabilidad es el factor de sobrecoste que introduce la corrección de errores: si el número de operaciones físicas por operación lógica es del orden de \(10^3\) o superior, la ventaja de consultas quedaría definitivamente sepultada en Q1 y solo Q2 seguiría siendo candidata.
+
+\section{Escalado a cifradores reales}
+
+La instancia del Trabajo es una SPN de 16 bits. La extrapolación a cifradores reales, como AES o PRESENT, requiere reinstanciar las expresiones de coste con los parámetros \(b\), \(N\), \(p\) y \(\beta\) del cifrador concreto y con una característica diferencial de varias rondas. El obstáculo principal no es el tamaño de la subclave, sino el crecimiento de \(N\): la probabilidad \(p\) de una característica decrece exponencialmente con el número de rondas, y el número de pares necesarios crece como \(1/p^2\). El trabajo futuro debería caracterizar para qué cifradores el término \(N\) sigue siendo tratable y para cuáles la generación de datos desborda cualquier ventaja de búsqueda. La formulación paramétrica del modelo de costes permite este análisis sin rediseñar el oráculo.
+
+\section{Refinamiento del modelo estadístico}
+
+La evaluación experimental reveló que la tasa de filtrado efectiva se desvía de la predicción idealizada en un factor cercano a diez (Tabla~\ref{tab:eval-contraste}). La causa es que la hipótesis de cifrador de Markov es solo aproximada en cuatro rondas: la distribución de la diferencia de salida conserva correlaciones con la entrada. Una línea de trabajo futuro consiste en refinar el modelo estadístico para predecir \(\beta\) a partir de la estructura de la característica, sin recurrir a la hipótesis de uniformidad. Un modelo más preciso permitiría dimensionar \(N\) con menos margen y reducir el coste de datos, que es el término dominante. La misma línea podría incorporar el efecto de claves débiles o de características alternativas que compitan con la principal.
+
+\section{Reproducibilidad y difusión}
+
+Por último, el Trabajo deja como producto un simulador y una implementación Qiskit que se recogen en el Anexo~\ref{app:codigo}. Una línea de continuidad es empaquetar ese código como artefacto reproducible, con un conjunto de experimentos registrados, semillas fijas y un informe automático de resultados. La reproducibilidad es especialmente importante en este campo, porque las comparaciones de coste dependen de supuestos que deben quedar explícitos. Un artefacto reproducible permitiría que otros grupos reinstanciaran el modelo con sus propios parámetros y contrastaran las conclusiones del Capítulo~\ref{chap:conclusiones} en condiciones distintas de las aquí estudiadas.
+
+\section{Orden de prioridad}
+
+Las líneas anteriores no son independientes. La extensión a Q2 y el acceso cuántico a los datos atacan el término dominante y, por tanto, son las que pueden cambiar el signo de la conclusión. La ejecución en hardware y el escalado a cifradores reales acotan la magnitud de la ventaja una vez demostrada su existencia. El refinamiento estadístico y la reproducibilidad mejoran la precisión del modelo y su verificabilidad, pero no alteran el orden de magnitud. Por ello, la prioridad sugerida es Q2, después QRAM y conteo cuántico, después escalado y hardware, y por último el refinamiento estadístico y el empaquetado reproducible.

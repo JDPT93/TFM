@@ -1,15 +1,14 @@
 \chapter{Resumen}
+\sloppy
 
-En esta Sección se introducirá un breve resumen en español del trabajo realizado (extensión máxima: esta página).
+Este Trabajo Fin de Estudios analiza si la búsqueda cuántica de máximo reduce el coste total de recuperar una subclave en un ataque de criptoanálisis diferencial de última ronda, una vez contabilizada la evaluación reversible de la función de puntuación y el acceso a los datos. La literatura suele medir la ventaja en número de consultas, pero esa métrica no basta para decidir si existe una aceleración práctica, porque cada consulta cuántica recorre todos los pares filtrados y debe descomputar sus registros auxiliares.
 
-\vspace{\baselineskip}
+Para responder a la pregunta se fija una instancia reproducible: la red de sustitución y permutación de 16 bits y cuatro rondas del cifrador de Heys, con una característica diferencial de tres rondas, subclave objetivo de 8 bits y filtro sobre los textos cifrados. Se calculan de forma exacta la probabilidad diferencial, la tasa de filtrado, el número de candidatos por par y la relación señal/ruido; se define un modelo de adversario con datos clásicos y datos cableados en el oráculo; y se diseña un oráculo reversible que sintetiza la S-caja inversa, compara con un umbral y descomputa todos los registros. El modelo de costes expresa el ataque clásico con tabla de diferencias invertida, la búsqueda de Dürr--Høyer, la búsqueda de Grover con umbral y la búsqueda de Grover sobre la clave completa en una unidad común.
 
-Este resumen debe incluir el propósito de la investigación, la metodología, los resultados y las conclusiones (obviamente, todo muy resumido, pero así se sabe de un vistazo lo que se va uno a encontrar a continuación).
+La validación experimental implementa el cifrador, el ataque clásico y un simulador de amplitudes, y ejecuta 30 semillas para dos tamaños de muestra. El ataque clásico recupera la subclave en 30 de 30 repeticiones y la separación entre puntuaciones correctas e incorrectas permite fijar un umbral seguro con una única solución marcada. El oráculo de la versión reducida requiere entre 26 y 28 qubits, hasta 60\,318 puertas de Toffoli y una profundidad de 27\,388 capas; la versión completa de 8 bits se estima en 44 qubits. La tasa de filtrado efectiva resulta unas diez veces mayor que la idealizada, lo que reduce la relación señal/ruido de 1728 a 180.
 
-\vspace{\baselineskip}
-
-En general, los conceptos deben estar claramente explicados (de forma resumida, repito) para que el propio resumen sea autoconsistente.
+La conclusión es que, en el modelo de datos clásicos, la búsqueda cuántica de máximo no reduce el coste total: el término dominante es la generación y el filtrado de los pares, común a todas las estrategias, y la ventaja en número de consultas se invierte al contabilizar el coste por consulta. La ganancia relevante del criptoanálisis diferencial cuántico debe buscarse en el modelo con consultas en superposición, que reduce el término de datos, y no en la búsqueda de máximo por sí sola. El Trabajo delimita así el escenario en el que una ventaja cuántica es posible y descarta el que no lo es.
 
 \vspace{0.5cm}
 
-{\bf Palabras clave:} se deben incluir de 4 a 6 conceptos clave en español, significativos para el contenido del Trabajo (pueden ser conceptos formados por más de una palabra, pero DEBEN ser significativos). Por favor no incluir siglas, y todas las palabras en minúsculas
+{\bf Palabras clave:} criptoanálisis diferencial, criptografía cuántica, búsqueda de Grover, red de sustitución y permutación, oráculo reversible, análisis de costes

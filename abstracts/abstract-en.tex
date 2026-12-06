@@ -1,7 +1,14 @@
 \chapter{Abstract}
+\sloppy
 
-This Section should include the english version of the previous Resumen.
+This Master's thesis analyses whether quantum maximum search reduces the total cost of recovering a subkey in a last-round differential cryptanalysis attack, once the reversible evaluation of the score function and the data access are taken into account. The literature usually measures the advantage in number of queries, but that metric is not enough to decide whether a practical speed-up exists, because every quantum query traverses all filtered pairs and must uncompute its auxiliary registers.
+
+To answer the question, a reproducible instance is fixed: the 16-bit, four-round substitution--permutation network of Heys' cipher, with a three-round differential characteristic, an 8-bit target subkey and a filter on the ciphertexts. The differential probability, the filtering rate, the number of candidate values per pair and the signal-to-noise ratio are computed exactly; an adversary model with classical data and gate-level wired data is defined; and a reversible oracle is designed that synthesises the inverse S-box, compares against a threshold and uncomputes every register. The cost model expresses the classical attack with an inverted difference table, Dürr--Høyer search, Grover search with a threshold and Grover search over the full key in a common unit.
+
+The experimental validation implements the cipher, the classical attack and an amplitude simulator, and runs 30 seeds for two sample sizes. The classical attack recovers the subkey in 30 out of 30 repetitions, and the separation between correct and incorrect scores allows a safe threshold to be fixed with a single marked solution. The reduced oracle requires between 26 and 28 qubits, up to 60,318 Toffoli gates and a depth of 27,388 layers; the full 8-bit version is estimated at 44 qubits. The effective filtering rate is about ten times larger than the idealised one, which reduces the signal-to-noise ratio from 1728 to 180.
+
+The conclusion is that, in the classical-data model, quantum maximum search does not reduce the total cost: the dominant term is the generation and filtering of the pairs, common to all strategies, and the query advantage is reversed when the cost per query is accounted for. The relevant gain of quantum differential cryptanalysis must be sought in the model with superposition queries, which reduces the data term, and not in maximum search alone. The thesis thus delimits the scenario in which a quantum advantage is possible and rules out the one in which it is not.
 
 \vspace{0.5cm}
 
-{\bf Keywords:} please include between 4 to 6 key concepts in english, relevant to the content of this report (each concept might include multiple words)
+{\bf Keywords:} differential cryptanalysis, quantum cryptography, Grover search, substitution--permutation network, reversible oracle, cost analysis
