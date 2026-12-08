@@ -1,0 +1,15 @@
+\begin{table}[!htbp]
+\caption[Calibración y evaluación del umbral fijo]{Calibración y evaluación del umbral fijo}
+\label{tab:umbral-independiente}
+\centering
+\begin{tabularx}{\linewidth}{@{}c C C c C C@{}}
+\toprule
+{\bfseries \(N\)} & {\bfseries \shortstack{Máximo\\incorrecto\\calibración}} & {\bfseries \shortstack{Mínimo\\correcto\\calibración}} & {\bfseries \(\theta\)} & {\bfseries \shortstack{Máximo\\incorrecto\\prueba}} & {\bfseries \shortstack{Mínimo\\correcto\\prueba}} \\
+\midrule
+1000 & 19 & 20 & 20 & 20 & 19 \\
+\addlinespace[3pt]
+5000 & 87 & 113 & 100 & 83 & 112 \\
+\bottomrule
+\end{tabularx}
+\floatnote{Calibración: semillas 1--30. Prueba: semillas 1001--1030. El umbral se fija antes de consultar las etiquetas de prueba. Fuente: elaboración propia, a partir de \texttt{resultados/qiskit.json}.}
+\end{table}

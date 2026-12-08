@@ -1,0 +1,23 @@
+\begin{table}[!htbp]
+\caption[Descomposición en puertas de uno y dos qubits]{Descomposición en puertas de uno y dos qubits}
+\label{tab:qiskit-transpilacion}
+\centering
+\begin{tabularx}{\linewidth}{@{}c C R R R@{}}
+\toprule
+{\bfseries \(N\prime\)} & {\bfseries Nivel} & {\bfseries CNOT} & {\bfseries \(T+T^\dagger\)} & {\bfseries Profundidad} \\
+\midrule
+1 & 0 & 1\,475 & 1\,596 & 2\,148 \\
+\addlinespace[3pt]
+1 & 1 & 1\,435 & 1\,554 & 2\,086 \\
+\addlinespace[3pt]
+2 & 0 & 2\,973 & 3\,222 & 4\,296 \\
+\addlinespace[3pt]
+2 & 1 & 2\,919 & 3\,166 & 4\,221 \\
+\addlinespace[3pt]
+4 & 0 & 6\,089 & 6\,610 & 8\,786 \\
+\addlinespace[3pt]
+4 & 1 & 6\,061 & 6\,596 & 8\,756 \\
+\bottomrule
+\end{tabularx}
+\floatnote{Base \(\{X,H,T,T^\dagger,\mathrm{CNOT}\}\), niveles de optimización 0 y 1, semilla de transpilación 37. No se fija conectividad de un dispositivo ni se incluyen corrección de errores o duraciones físicas. Fuente: elaboración propia, a partir de \texttt{resultados/qiskit.json}.}
+\end{table}

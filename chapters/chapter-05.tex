@@ -1,16 +1,27 @@
-\chapter{Evaluación experimental}
-\label{chap:evaluacion}
+\chapter{Resultados y discusión}
 
-Este capítulo describe la evaluación experimental de la solución. La Sección~\ref{sec:eval-objetivos} formula las preguntas de evaluación; la Sección~\ref{sec:eval-entorno} describe el entorno y la reproducibilidad; las secciones~\ref{sec:eval-clasico} y~\ref{sec:eval-qiskit} presentan las implementaciones clásica y cuántica; la Sección~\ref{sec:eval-protocolo} define el protocolo de simulación; la Sección~\ref{sec:eval-resultados} recoge los resultados; la Sección~\ref{sec:eval-sensibilidad} analiza la sensibilidad; la Sección~\ref{sec:eval-contraste} contrasta las medidas con las predicciones; y las secciones~\ref{sec:eval-discusion} y~\ref{sec:eval-amenazas} discuten los resultados y las amenazas a la validez.
+\label{chap:resultados}
+
+Los experimentos comprueban si la subclave verdadera obtiene la mayor puntuación y si existe un umbral que la separe de las incorrectas. También permiten contrastar la tasa de filtrado y calcular los recursos del circuito a partir de la secuencia de puertas.
+
+\section{Criterios de evaluación}
+
+
+La corrección del ataque se comprueba frente a la subclave usada para generar los pares. El oráculo debe producir las mismas puntuaciones que el cálculo clásico y limpiar sus auxiliares. Las semillas y los parámetros se fijan para poder repetir estas comprobaciones.
+
+La comparación de costes exige distinguir consultas de cifrado, votos clásicos y puertas cuánticas. Un ahorro en el número de consultas no basta para afirmar una mejora del tiempo total. Tampoco es necesario obtener una ventaja cuántica para responder a la pregunta del Trabajo: el análisis debe mostrar qué conclusiones admiten los resultados y cuáles requieren otras medidas.
+
+La búsqueda de Grover sobre la clave completa sirve como referencia adicional. Su resultado es distinto del de un ataque que recupera solo algunos bits, por lo que la comparación debe considerar tanto el coste como la información obtenida.
+
 
 \section{Objetivos y preguntas de evaluación}
 \label{sec:eval-objetivos}
 
-La evaluación experimental persigue cuatro objetivos. El primero es comprobar que el ataque clásico recupera la subclave correcta en la instancia reducida y que la implementación del cifrador y del filtro es correcta. El segundo es medir la distribución de puntuaciones y determinar si existe un umbral que separe al candidato correcto de los incorrectos. El tercero es cuantificar los recursos del circuito cuántico en puertas Toffoli, CNOT y profundidad, y comprobar que la versión reducida cabe en el límite de simulación exacta. El cuarto es contrastar las predicciones analíticas con las medidas y evaluar el efecto de las constantes y de la tasa de filtrado efectiva.
+Se estudian dos tamaños de muestra y subclaves de 4 y 8 bits. Las puntuaciones se calculan de forma clásica; sobre ellas se simula Grover. El circuito reversible se verifica por separado en instancias pequeñas, porque simular solo las amplitudes de los candidatos no comprueba el estado de sus auxiliares.
 
 Las preguntas de evaluación son las siguientes:
-\begin{enumerate}[label=\textbf{PE\arabic*.},leftmargin=2.2em]
- \item ¿Coincide la probabilidad empírica de la característica con la predicción \(p=27/1024\)?
+\begin{enumerate}
+ \item ¿Es la frecuencia empírica del diferencial compatible con la probabilidad de la característica de referencia, distinguiendo ambas magnitudes?
  \item ¿Se desvía la tasa de filtrado efectiva de la estimación idealizada \(\beta=9/16\,384\)?
  \item ¿Existe un umbral \(\theta\) que solo supere el candidato correcto para \(N=1000\) y \(N=5000\)?
  \item ¿Cuál es la probabilidad de éxito de la búsqueda de Grover con umbral y cuántas iteraciones requiere?
@@ -21,119 +32,135 @@ Las preguntas de evaluación son las siguientes:
 \section{Entorno experimental y reproducibilidad}
 \label{sec:eval-entorno}
 
-La implementación se ha desarrollado en Python~3. El cifrador, el ataque clásico y el simulador de la búsqueda cuántica no dependen de bibliotecas externas, lo que facilita la reproducción en entornos con recursos limitados. La versión Qiskit del oráculo se incluye en el Anexo~\ref{app:codigo} y utiliza únicamente la biblioteca estándar de Qiskit y el comparador entero de \texttt{qiskit.circuit.library}.
+La implementación usa Python~3. El ataque y el modelo de puertas no requieren bibliotecas externas. \texttt{code/oraculo.py} genera la secuencia lógica y permite convertirla a Qiskit. La validación de vector de estado y la campaña adicional de cuatro qubits se ejecutan con Qiskit~2.2.3 y NumPy~2.0.2. Los datos y versiones se conservan en \texttt{resultados/qiskit.json}.
 
-El experimento se organiza en dos capas. La primera es el simulador de referencia, que implementa el cifrador, el filtro, la puntuación y la evolución del estado cuántico de la búsqueda de Grover sobre un espacio de \(2^b\) amplitudes. La segunda es el circuito lógico, que construye la secuencia de puertas del oráculo y contabiliza los recursos. Ambas capas comparten la misma definición de la S-caja, de la permutación y de los pares filtrados, de modo que los resultados son comparables.
+El simulador clásico calcula las puntuaciones y la evolución de las amplitudes de los candidatos. Por separado, el generador del oráculo produce una lista de puertas \(X\), CNOT y Toffoli. Su acción puede comprobarse sobre estados de la base sin reservar un vector de \(2^q\) amplitudes para \(q\) qubits; para uno, dos y cuatro pares se contrasta además el estado completo en Qiskit, incluida la fase y la limpieza de auxiliares.
 
-Para garantizar la reproducibilidad se fijan las semillas aleatorias de \(1\) a \(30\). Cada semilla determina la clave maestra, los textos claros y, por tanto, los pares y las puntuaciones. El código registra la semilla, el número de pares, el tamaño de la subclave, el umbral y el número de iteraciones. La Tabla~\ref{tab:eval-config} resume la configuración experimental.
+Se fijan las semillas de 1 a 30. Cada una determina cinco subclaves independientes de 16 bits y los textos claros, muestreados con reemplazo. Las campañas de \(N=1000\) y \(N=5000\) reutilizan semillas y comparten prefijos de datos: no son campañas independientes. El resumen incluye umbrales, número de soluciones, iteraciones y probabilidad de medir la subclave correcta.
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{p{0.30\textwidth} p{0.60\textwidth}}
-\hline\hline
-Parámetro & Valor \\
-\hline
-Cifrador & SPN de Heys, 16 bits, 4 rondas, S-caja de 4 bits \\
-Diferencia de entrada & \(\Delta P=\texttt{0B00}\) \\
-Diferencia objetivo & \(\Delta U_4=\texttt{0606}\) \\
-Tamaño de subclave & \(b=4\) (reducida), \(b=8\) (completa) \\
-Número de pares & \(N\in\{1000,5000\}\) \\
-Semillas & \(1,\dots,30\) \\
-Simulador cuántico & Vector de estado de \(2^b\) amplitudes \\
-Iteraciones de Grover & \(t=3\) para \(b=4\), \(t=12\) para \(b=8\) \\
-Umbral & Punto medio entre la puntuación correcta y el máximo incorrecto \\
-\hline
-\end{tabular}
-\caption[Configuración experimental]{Configuración de los experimentos de evaluación. Fuente: elaboración propia.}
+\begin{table}[!htbp]
+\caption[Configuración experimental]{Configuración experimental}
 \label{tab:eval-config}
+\centering
+\begin{tabularx}{\linewidth}{@{}P{0.28\linewidth} L@{}}
+\toprule
+\tablehead{Parámetro} & \tablehead{Valor} \\
+\midrule
+Cifrador & SPN de Heys, 16 bits, 4 rondas, S-box de 4 bits \\
+\addlinespace[3pt]
+Diferencia de entrada & \(\Delta P=\texttt{0B00}\) \\
+\addlinespace[3pt]
+Diferencia objetivo & \(\Delta U_4=\texttt{0606}\) \\
+\addlinespace[3pt]
+Tamaño de subclave & \(b=4\) (reducida), \(b=8\) (completa) \\
+\addlinespace[3pt]
+Número de pares & \(N\in\{1000,5000\}\) \\
+\addlinespace[3pt]
+Semillas & \(1,\dots,30\) \\
+\addlinespace[3pt]
+Simulador cuántico & Vector de estado de \(2^b\) amplitudes \\
+\addlinespace[3pt]
+Iteraciones de Grover & \(t=3\) para \(b=4\), \(t=12\) para \(b=8\) \\
+\addlinespace[3pt]
+Umbral & Punto medio redondeado hacia arriba; usa la clave conocida \\
+\bottomrule
+\end{tabularx}
+\floatnote{Configuración de los experimentos de evaluación. Fuente: elaboración propia.}
 \end{table}
 
 \section{Implementación del cifrador y del ataque clásico}
 \label{sec:eval-clasico}
 
-El cifrador se implementa literalmente a partir de la especificación de \citet{heys2002}. La S-caja se representa como una lista de 16 enteros y su inversa se obtiene por búsqueda directa. La capa de sustitución aplica la S-caja a cada uno de los cuatro fragmentos; la permutación se implementa con la Ecuación~\ref{eq:permutacion}; y la adición de subclave se realiza con XOR. La clave maestra se genera con un generador pseudoaleatorio de Mersenne Twister, sembrado con el número de semilla.
+El cifrador reproduce la S-box y la permutación descritas por \citet{heys2002}. Las cinco subclaves se generan independientemente con \texttt{random.Random(seed)}, de Mersenne Twister. Esta es una elección experimental; no se implementa un calendario que derive las subclaves de una clave maestra de menor tamaño.
 
 La generación de pares sigue el procedimiento habitual. Para cada par se elige un texto claro \(P\) uniforme y se calcula \(P'=P\oplus\texttt{0B00}\). Ambos se cifran con la misma clave. El par es correcto si la diferencia a la entrada de la cuarta ronda es \(\texttt{0606}\). Esta comprobación se realiza recorriendo las tres primeras rondas sobre ambos textos, sin usar la clave \(K_5\), y permite etiquetar los pares para el análisis posterior.
 
-El ataque clásico aplica el filtro de la Ecuación~\ref{eq:filtro} y, para cada par superviviente, recorre los 16 candidatos de la versión reducida o los 256 de la versión completa. La puntuación se calcula con la S-caja inversa. Para validar la implementación se comprueba que la puntuación del candidato correcto coincide con el número de pares correctos que han superado el filtro, y que la suma de las puntuaciones de todos los candidatos es igual al número de pares filtrados multiplicado por el número medio de candidatos compatibles. Esta comprobación se supera en las 30 semillas.
+La referencia directa puntúa los 16 o 256 candidatos. La implementación por tabla invertida enumera únicamente los valores compatibles para cada fragmento y acumula sus productos. Las pruebas comprueban que ambos procedimientos dan las mismas puntuaciones, que la puntuación verdadera para \(b=8\) coincide con el número de pares correctos del diferencial y que todos estos pares pasan el filtro. Para \(b=4\), la puntuación verdadera puede ser mayor, pues solo se comprueba un fragmento activo.
 
-\section{Implementación del oráculo en Qiskit}
+\section{Construcción y verificación del oráculo}
 \label{sec:eval-qiskit}
 
-La versión cuántica se implementa para \(b=4\). El circuito utiliza un registro de candidatos de 4 qubits, un registro de trabajo de 8 qubits, un registro de indicador de 1 qubit, un registro de contador de \(m\) qubits, un registro de resultado de 1 qubit y un registro de ancillas. La S-caja inversa se sintetiza a partir de su ANF: para cada valor de entrada se aplican las puertas \(X\) necesarias, se ejecuta una puerta multicontrolada sobre el bit de salida correspondiente y se deshacen las \(X\). La igualdad con \(\texttt{6}\) se implementa con una puerta multicontrolada de cuatro controles. El incremento controlado se implementa con una cadena de puertas multicontroladas y el comparador con el operador entero de Qiskit.
+\texttt{code/oraculo.py} sintetiza el oráculo para \(b=4\) y \(b=8\). Los monomios de la ANF se realizan con \(X\), CNOT y Toffoli; las puertas de más controles se descomponen explícitamente con auxiliares limpios. Los textos cifrados son constantes enteras que seleccionan puertas \(X\) sobre los candidatos. El contador se incrementa de mayor a menor peso y el comparador conserva limpios todos sus auxiliares.
 
-El Algoritmo~\ref{alg:qiskit} resume la construcción del oráculo. La implementación completa se recoge en el Anexo~\ref{app:codigo}.
-
-\begin{algorithm}[H]
-\caption{Construcción del oráculo de la versión reducida}
+\begin{algorithm}[!htbp]
+\caption{Construcción del oráculo de puntuación}
 \label{alg:qiskit}
 \begin{algorithmic}[1]
-\Require Pares filtrados \((C_i,C'_i)\), umbral \(\theta\), contador de \(m\) bits
-\Ensure Circuito que aplica \(\ket{k}\mapsto(-1)^{[A(k)\ge\theta]}\ket{k}\)
-\State Crear registros \(k,w,f,c,r,a\)
-\State Aplicar \(H^{\otimes4}\) a \(k\) y \(X\) a \(r\)
-\For{\(i=1\) \textbf{to} \(N'\)}
- \State Calcular \(S^{-1}(C_{i,4}\oplus k)\) y \(S^{-1}(C'_{i,4}\oplus k)\) en \(w\)
- \State Calcular la diferencia en \(w\) con CNOT
- \State Marcar \(f\) si la diferencia es \(\texttt{6}\)
- \State Incrementar \(c\) controlado por \(f\)
- \State Descomputar \(f\) y \(w\)
-\EndFor
-\State Aplicar el comparador \(c\ge\theta\) sobre \(r\)
-\State Descomputar el contador repitiendo el bucle en orden inverso
+\Require Pares filtrados, umbral \(\theta\), \(m\) bits suficientes para el contador
+\Ensure Oráculo de bit; con \(r=\ket{-}\), oráculo de fase
+\State Crear registros \(k,w,f,c,r,a\); dejar la preparación de \(k,r\) fuera del oráculo
+\State Construir \(U_A\): para cada par, calcular \(f_i\), incrementar \(c\) y limpiar \(f,w,a\)
+\State Aplicar \(U_A\)
+\State Aplicar la comparación limpia \(r\gets r\oplus[c\ge\theta]\)
+\State Aplicar \(U_A^{-1}\) invirtiendo el orden de todas sus puertas
 \end{algorithmic}
 \end{algorithm}
 
-La implementación Qiskit se valida frente al simulador de referencia para todos los candidatos de la instancia reducida. La comparación se realiza sobre las puntuaciones exactas y sobre las amplitudes del estado final de una iteración de Grover. La validación detecta cualquier discrepancia en la definición de la S-caja, en el orden de los fragmentos o en la condición de igualdad.
+Las pruebas recorren todos los candidatos de 4 y 8 bits para una instancia de tres pares, verificando las puntuaciones y la restauración de todos los auxiliares. El incremento se verifica exhaustivamente hasta 8 bits y el comparador hasta 5 bits, para todos los umbrales representables y valores de entrada. En Qiskit se contrasta además el vector de estado completo para uno, dos y cuatro pares, con los 16 candidatos en superposición y \(r=\ket{-}\). No se ejecuta el circuito completo de cada campaña con un vector de 24--40 qubits.
 
 \section{Protocolo de simulación}
 \label{sec:eval-protocolo}
 
-El protocolo de simulación consta de los siguientes pasos. Primero se genera la clave y los \(N\) pares. Segundo se aplica el filtro y se calculan las puntuaciones de todos los candidatos con el ataque clásico. Tercero se elige el umbral \(\theta\) como el punto medio entre la puntuación del candidato correcto y la puntuación máxima de los incorrectos, redondeado hacia abajo. Cuarto se ejecuta la búsqueda de Grover con \(M=1\) y \(t=3\) iteraciones para \(b=4\), o \(t=12\) para \(b=8\), y se mide la probabilidad de obtener el candidato correcto. Quinto se registran los recursos del circuito lógico.
+Para cada semilla se generan y filtran los pares, se calculan las puntuaciones y se elige el umbral diagnóstico \(\theta_i=\lceil(A(k^*)+\max_{k\ne k^*}A(k))/2\rceil\). Se determina el conjunto marcado y se simula Grover con 3 iteraciones para \(b=4\) y 12 para \(b=8\) cuando \(M=1\). La probabilidad informada corresponde a medir la subclave correcta. Este protocolo conoce \(k^*\) y solo valida el mecanismo de amplificación, no el coste de elegir el umbral en un ataque real.
 
 La simulación cuántica se realiza con un vector de estado de \(2^b\) amplitudes. El oráculo de fase se aplica invirtiendo el signo de las amplitudes de los candidatos cuya puntuación supera el umbral, y la difusión se aplica con la transformación \(D=2\ket{s}\bra{s}-I\). La probabilidad de éxito se calcula como la suma de las probabilidades de los candidatos marcados. Este procedimiento reproduce exactamente la evolución de un circuito ideal con el mismo oráculo y la misma difusión.
 
 \section{Resultados empíricos}
 \label{sec:eval-resultados}
 
+El filtrado determina cuántos pares llegan al conteo y, por tanto, cuánto trabajo realiza el oráculo. Las distribuciones de puntuaciones muestran si esos pares bastan para distinguir la subclave correcta. Los recursos se obtienen después de generar la secuencia de puertas para las configuraciones indicadas.
+
 \subsection{Estadísticas del filtrado}
 
-La Tabla~\ref{tab:eval-filtrado} recoge los valores medios de las 30 semillas para \(N=1000\) y \(N=5000\). La probabilidad empírica de la característica es \(p_{\mathrm{ef}}=134{,}63/5000=0{,}0269\), frente a la predicción \(p=0{,}0264\). La diferencia es compatible con la variabilidad muestral y confirma que la característica se propaga como se esperaba.
+La Tabla~\ref{tab:eval-filtrado} recoge los promedios de las 30 semillas. La frecuencia empírica del diferencial es \(\widehat p_D=134{,}63/5000=0{,}0269\), próxima al producto \(p=0{,}0264\) de la característica. Esta proximidad no comprueba que todos esos pares sigan la misma trayectoria intermedia; el código solo verifica la diferencia final de tres rondas.
 
-La tasa de filtrado efectiva se estima como \(\beta_{\mathrm{ef}}=(N'-Np)/N\). Para \(N=5000\), \(\beta_{\mathrm{ef}}=(160{,}97-134{,}63)/5000=5{,}27\cdot10^{-3}\), aproximadamente 9,6 veces el valor idealizado \(5{,}49\cdot10^{-4}\). Para \(N=1000\), \(\beta_{\mathrm{ef}}=(31{,}6-26{,}5)/1000=5{,}1\cdot10^{-3}\). La desviación es sistemática y se explica por la falta de uniformidad de la diferencia de salida en un cifrador de cuatro rondas.
+La tasa condicionada se estima como \(\widehat\beta=(N'-N_c)/(N-N_c)\). Sus valores agregados son \(5{,}20\cdot10^{-3}\) para \(N=1000\) y \(5{,}41\cdot10^{-3}\) para \(N=5000\), alrededor de 9,5 y 9,9 veces el modelo uniforme. Las fracciones conjuntas \(\widehat\gamma=(N'-N_c)/N\) son \(5{,}07\cdot10^{-3}\) y \(5{,}27\cdot10^{-3}\). La desviación afecta a la aproximación uniforme y no permite atribuir un fallo a la propiedad de Markov.
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{l r r}
-\hline\hline
-Magnitud & \(N=1000\) & \(N=5000\) \\
-\hline
-Pares filtrados \(N'\) (media) & 31,6 & 161,0 \\
-Rango de \(N'\) & 24--40 & 134--185 \\
-Pares correctos (media) & 26,5 & 134,6 \\
-Probabilidad empírica \(p_{\mathrm{ef}}\) & 0,0265 & 0,0269 \\
-Tasa de filtrado efectiva \(\beta_{\mathrm{ef}}\) & \(5{,}1\cdot10^{-3}\) & \(5{,}3\cdot10^{-3}\) \\
-Puntuación del candidato correcto (media) & 27,1 & 136,9 \\
-Rango de la puntuación correcta & 20--36 & 113--161 \\
-Puntuación máxima incorrecta (media) & 13,3 & 67,9 \\
-Rango de la puntuación máxima incorrecta & 6--19 & 50--87 \\
-Margen medio & 13,8 & 69,0 \\
-Margen mínimo & 6 & 50 \\
-Recuperaciones correctas & 30/30 & 30/30 \\
-Bits del contador \(m\) & 6 & 8 \\
-\hline
-\end{tabular}
-\caption[Resultados del filtrado y de las puntuaciones]{Resultados medios de la simulación clásica para la versión reducida de 4 bits sobre 30 semillas. Fuente: elaboración propia.}
+\begin{table}[!htbp]
+\caption[Resultados del filtrado y de las puntuaciones]{Resultados del filtrado y de las puntuaciones}
 \label{tab:eval-filtrado}
+\centering
+\begin{tabularx}{\linewidth}{@{}L r r@{}}
+\toprule
+\tablehead{Magnitud} & \(\boldsymbol{N=1000}\) & \(\boldsymbol{N=5000}\) \\
+\midrule
+Pares filtrados \(N'\) (media) & 31,6 & 161,0 \\
+\addlinespace[3pt]
+Rango de \(N'\) & 24--40 & 134--185 \\
+\addlinespace[3pt]
+Pares correctos (media) & 26,5 & 134,6 \\
+\addlinespace[3pt]
+Frecuencia del diferencial \(\widehat p_D\) & 0,0265 & 0,0269 \\
+\addlinespace[3pt]
+Tasa condicionada \(\widehat\beta\) & \(5{,}20\cdot10^{-3}\) & \(5{,}41\cdot10^{-3}\) \\
+\addlinespace[3pt]
+Puntuación del candidato correcto (media) & 27,1 & 136,9 \\
+\addlinespace[3pt]
+Rango de la puntuación correcta & 20--36 & 113--161 \\
+\addlinespace[3pt]
+Puntuación máxima incorrecta (media) & 13,3 & 67,9 \\
+\addlinespace[3pt]
+Rango de la puntuación máxima incorrecta & 9--19 & 48--87 \\
+\addlinespace[3pt]
+Margen medio & 13,8 & 69,0 \\
+\addlinespace[3pt]
+Margen mínimo & 6 & 50 \\
+\addlinespace[3pt]
+Recuperaciones correctas & 30/30 & 30/30 \\
+\addlinespace[3pt]
+Bits del contador \(m\) & 6 & 8 \\
+\bottomrule
+\end{tabularx}
+\floatnote{Resultados medios de la simulación clásica para la versión reducida de 4 bits sobre 30 semillas. Fuente: elaboración propia.}
 \end{table}
 
 \subsection{Distribución de puntuaciones}
 
-La Figura~\ref{fig:distribucion} muestra la distribución de las puntuaciones del candidato correcto y de los candidatos incorrectos para \(N=5000\). Las puntuaciones incorrectas se concentran por debajo de 60, con una media de \(22{,}0\) y un máximo de 87. Las puntuaciones correctas se sitúan entre 113 y 161, con una media de \(136{,}9\). El intervalo \([88,112]\) está vacío en las 30 semillas, lo que confirma la existencia de un umbral seguro.
+La Figura~\ref{fig:distribucion} muestra las puntuaciones para \(b=4,N=5000\). Las incorrectas tienen media 22,03 y máximo 87; las correctas van de 113 a 161, con media 136,87. Cualquier umbral entero de 88 a 113, inclusive, separa ambas clases en esta muestra. No constituye una garantía sobre claves o datos nuevos.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
+\caption[Distribución de puntuaciones para \(b=4\) y \(N=5000\)]{Distribución de puntuaciones para \(b=4\) y \(N=5000\)}
+\label{fig:distribucion}
 \centering
 \begin{tikzpicture}
 \begin{axis}[
@@ -155,85 +182,105 @@ La Figura~\ref{fig:distribucion} muestra la distribución de las puntuaciones de
 \legend{Candidato correcto, Candidatos incorrectos}
 \end{axis}
 \end{tikzpicture}
-\caption[Distribución de puntuaciones para \(b=4\) y \(N=5000\)]{Distribución de puntuaciones del candidato correcto y de los candidatos incorrectos para \(b=4\) y \(N=5000\), agregada sobre 30 semillas. El intervalo entre 88 y 112 no contiene ninguna puntuación. Fuente: elaboración propia.}
-\label{fig:distribucion}
+\floatnote{Distribución de puntuaciones del candidato correcto y de los candidatos incorrectos para \(b=4\) y \(N=5000\), agregada sobre 30 semillas. El intervalo entre 88 y 112 no contiene ninguna puntuación. Fuente: elaboración propia.}
 \end{figure}
 
-La Tabla~\ref{tab:eval-distribucion} recoge los mismos datos en forma numérica. La separación entre las dos distribuciones es el resultado más relevante de la evaluación: permite fijar un umbral sin ambigüedad y justifica el uso de una búsqueda de Grover con \(M=1\).
+La Tabla~\ref{tab:eval-distribucion} recoge los mismos datos. La separación observada permite comprobar Grover con \(M=1\); elegir el umbral sobre la misma muestra es una calibración retrospectiva y requiere validación independiente antes de atribuirle éxito fuera de la muestra.
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{l r r}
-\hline\hline
-Intervalo & Candidato correcto & Candidatos incorrectos \\
-\hline
-0--20 & 0 & 226 \\
-21--40 & 0 & 151 \\
-41--60 & 0 & 50 \\
-61--80 & 0 & 20 \\
-81--100 & 0 & 3 \\
-101--120 & 5 & 0 \\
-121--140 & 13 & 0 \\
-141--180 & 12 & 0 \\
-\hline
-Total & 30 & 450 \\
-\hline
-\end{tabular}
-\caption[Distribución numérica de puntuaciones]{Frecuencias de las puntuaciones para \(b=4\), \(N=5000\) y 30 semillas. Cada semilla aporta una puntuación correcta y 15 incorrectas. Fuente: elaboración propia.}
+\begin{table}[!htbp]
+\caption[Distribución numérica de puntuaciones]{Distribución numérica de puntuaciones}
 \label{tab:eval-distribucion}
+\centering
+\begin{tabularx}{\linewidth}{@{}L C C@{}}
+\toprule
+\tablehead{Intervalo} & \tablehead{Candidato correcto} & \tablehead{Candidatos incorrectos} \\
+\midrule
+0--20 & 0 & 226 \\
+\addlinespace[3pt]
+21--40 & 0 & 151 \\
+\addlinespace[3pt]
+41--60 & 0 & 50 \\
+\addlinespace[3pt]
+61--80 & 0 & 20 \\
+\addlinespace[3pt]
+81--100 & 0 & 3 \\
+\addlinespace[3pt]
+101--120 & 5 & 0 \\
+\addlinespace[3pt]
+121--140 & 13 & 0 \\
+\addlinespace[3pt]
+141--180 & 12 & 0 \\
+\midrule
+Total & 30 & 450 \\
+\bottomrule
+\end{tabularx}
+\floatnote{Frecuencias de las puntuaciones para \(b=4\), \(N=5000\) y 30 semillas. Cada semilla aporta una puntuación correcta y 15 incorrectas. Fuente: elaboración propia.}
 \end{table}
 
 \subsection{Tasa de recuperación y búsqueda de Grover}
 
-La Tabla~\ref{tab:eval-grover} resume la búsqueda cuántica. Para \(b=4\), el umbral se sitúa en el punto medio entre la puntuación correcta y la máxima incorrecta. En las 30 semillas el umbral marca un único candidato, de modo que \(M=1\). Con \(t=3\) iteraciones, la probabilidad teórica de medir el candidato correcto es \(0{,}9613\), y la simulación la reproduce para todas las semillas. La recuperación clásica del máximo también es correcta en 30 de 30 semillas.
+La Tabla~\ref{tab:eval-grover} resume la simulación sobre los candidatos. El umbral diagnóstico marca una única solución en todas las semillas. Para \(b=4\), tres iteraciones dan éxito 0,961319; la simulación reproduce la fórmula. La recuperación clásica del máximo es correcta en 30 de 30 semillas.
 
-Para \(b=8\), el umbral análogo también marca un único candidato en las 30 semillas. Con \(t=12\) iteraciones, la probabilidad teórica es superior a \(0{,}9999\). La recuperación clásica es correcta en 30 de 30 semillas. La diferencia entre \(b=4\) y \(b=8\) en la puntuación máxima incorrecta es pequeña (67,9 frente a 69,3 para \(N=5000\)), lo que confirma que el crecimiento del número de candidatos no destruye la separación para este tamaño de muestra.
+Para \(b=8\), doce iteraciones dan una probabilidad de 0,999947, también simulada para las 30 semillas. La puntuación correcta media es 134,63 y el máximo incorrecto medio, 69,33. La menor comprobación parcial de \(b=4\) explica que su puntuación verdadera media sea algo mayor.
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{l r r}
-\hline\hline
-Magnitud & \(b=4\) & \(b=8\) \\
-\hline
-Candidatos & 16 & 256 \\
-Umbral medio & 102 & 102 \\
-Soluciones marcadas \(M\) & 1 & 1 \\
-Iteraciones \(t\) & 3 & 12 \\
-Probabilidad teórica de éxito & 0,9613 & \(>0{,}9999\) \\
-Probabilidad simulada (media) & 0,9613 & --- \\
-Recuperación clásica & 30/30 & 30/30 \\
-\hline
-\end{tabular}
-\caption[Resultados de la búsqueda cuántica]{Resultados de la búsqueda de Grover con umbral para \(N=5000\). La probabilidad simulada se calcula con el vector de estado de \(2^b\) amplitudes. Fuente: elaboración propia.}
+\begin{table}[!htbp]
+\caption[Resultados de la búsqueda cuántica]{Resultados de la búsqueda cuántica}
 \label{tab:eval-grover}
+\centering
+\begin{tabularx}{\linewidth}{@{}L r r@{}}
+\toprule
+\tablehead{Magnitud} & \(\boldsymbol{b=4}\) & \(\boldsymbol{b=8}\) \\
+\midrule
+Candidatos & 16 & 256 \\
+\addlinespace[3pt]
+Umbral diagnóstico medio & 102,63 & 102,20 \\
+\addlinespace[3pt]
+Soluciones marcadas \(M\) & 1 & 1 \\
+\addlinespace[3pt]
+Iteraciones \(t\) & 3 & 12 \\
+\addlinespace[3pt]
+Probabilidad teórica de éxito & 0,9613 & \(>0{,}9999\) \\
+\addlinespace[3pt]
+Probabilidad simulada (media) & 0,9613 & 0,999947 \\
+\addlinespace[3pt]
+Recuperación clásica & 30/30 & 30/30 \\
+\bottomrule
+\end{tabularx}
+\floatnote{Resultados de la búsqueda de Grover con umbral para \(N=5000\). La probabilidad simulada se calcula con el vector de estado de \(2^b\) amplitudes. Fuente: elaboración propia.}
 \end{table}
 
 \subsection{Recursos del circuito}
 
-La Tabla~\ref{tab:eval-recursos} recoge los recursos lógicos del oráculo para las configuraciones estudiadas. Para \(b=4\) y \(N=1000\), el contador tiene 6 bits y el oráculo necesita 26 qubits, 8\,902 puertas de Toffoli, 3\,212 CNOT y una profundidad de 4\,614 capas. Para \(b=4\) y \(N=5000\), el contador tiene 8 bits y el oráculo necesita 28 qubits, 52\,494 Toffoli, 16\,116 CNOT y una profundidad de 23\,836 capas. La configuración de 8 bits supera el límite de simulación exacta y se incluye solo como estimación analítica.
+La Tabla~\ref{tab:eval-recursos} se obtiene generando las puertas del oráculo. Para \(N'=32\) se usa \(\theta=20\); para \(N'=161\) y 185, \(\theta=100\). Son configuraciones de referencia, no medias de recursos de las 30 ejecuciones. Los recuentos Toffoli/CNOT son exactos para esta síntesis y esos umbrales; las puertas \(X\) y la profundidad son cotas obtenidas cargando constantes con todos los bits a uno. La profundidad permite ejecutar puertas disjuntas en paralelo y conserva el orden por qubit.
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{l r r r r r}
-\hline\hline
-Configuración & Qubits & Toffoli & CNOT & \(X\) & Profundidad \\
-\hline
-\(b=4\), \(N=1000\), \(m=6\) & 26 & 8\,902 & 3\,212 & 1\,036 & 4\,614 \\
-\(b=4\), \(N=5000\), \(m=8\) & 28 & 52\,494 & 16\,116 & 5\,168 & 23\,836 \\
-\(b=4\), \(N=5000\), máximo & 28 & 60\,318 & 18\,516 & 5\,936 & 27\,388 \\
-\(b=8\), \(N=5000\), \(m=8\) & 44 & 91\,134 & 31\,572 & 9\,032 & 47\,020 \\
-\hline
-\end{tabular}
-\caption[Recursos del oráculo]{Recursos lógicos del oráculo para distintas configuraciones. La fila ``máximo'' usa el mayor \(N'\) observado (185). La configuración de 8 bits es una estimación analítica. Fuente: elaboración propia.}
+\begin{table}[!htbp]
+\caption[Recursos del oráculo]{Recursos del oráculo}
 \label{tab:eval-recursos}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrr r rrr r@{}}
+\toprule
+\multicolumn{3}{c}{\tablehead{Configuración}} & \tablehead{Qubits} & \tablehead{Toffoli} & \tablehead{CNOT} & \shortstack{\tablehead{X}\\(cota)} & \shortstack{\tablehead{Profundidad}\\(cota)} \\
+\cmidrule(lr){1-3}
+\(b\) & \(N'\) & \(m\) & & & & & \\
+\midrule
+4 & 32 & 6 & 24 & 8\,902 & 3\,392 & 3\,339 & 10\,752 \\
+\addlinespace[4pt]
+4 & 161 & 8 & 28 & 52\,499 & 17\,066 & 16\,761 & 61\,826 \\
+\addlinespace[4pt]
+4 & 185 & 8 & 28 & 60\,323 & 19\,610 & 19\,257 & 71\,042 \\
+\addlinespace[4pt]
+8 & 161 & 8 & 40 & 91\,139 & 33\,810 & 33\,505 & 99\,178 \\
+\bottomrule
+\end{tabular*}
+\floatnote{Recursos de la secuencia lógica generada. La tercera fila usa el mayor \(N'\) observado. No incluyen preparación de candidatos, difusión, transpilación física ni corrección de errores. Fuente: elaboración propia.}
 \end{table}
 
-La Figura~\ref{fig:recursos} compara el número de puertas de Toffoli por llamada al oráculo. El crecimiento con \(N'\) es lineal, como predice la Ecuación~\ref{eq:coste-oraculo}. El salto de \(b=4\) a \(b=8\) se debe al aumento del número de S-cajas inversas por par y al mayor número de controles de la comprobación de igualdad.
+La Figura~\ref{fig:recursos} compara el número de puertas de Toffoli por llamada al oráculo. El crecimiento con \(N'\) es lineal, como predice la Ecuación~\ref{eq:coste-oraculo}. El salto de \(b=4\) a \(b=8\) se debe al aumento del número de S-boxes inversas por par y al mayor número de controles de la comprobación de igualdad.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
+\caption[Puertas de Toffoli por llamada al oráculo]{Puertas de Toffoli por llamada al oráculo}
+\label{fig:recursos}
 \centering
 \begin{tikzpicture}
 \begin{axis}[
@@ -252,11 +299,10 @@ La Figura~\ref{fig:recursos} compara el número de puertas de Toffoli por llamad
  every node near coord/.append style={font=\footnotesize},
  x tick label style={font=\footnotesize},
 ]
-\addplot[fill=teal!65] coordinates {(b4-N1000,8902) (b4-N5000,52494) (b8-N5000,91134)};
+\addplot[fill=teal!65] coordinates {(b4-N1000,8902) (b4-N5000,52499) (b8-N5000,91139)};
 \end{axis}
 \end{tikzpicture}
-\caption[Puertas de Toffoli por llamada al oráculo]{Número de puertas de Toffoli por llamada al oráculo para las configuraciones evaluadas. Fuente: elaboración propia.}
-\label{fig:recursos}
+\floatnote{Número de puertas de Toffoli por llamada al oráculo para las configuraciones evaluadas. Fuente: elaboración propia.}
 \end{figure}
 
 \section{Análisis de sensibilidad}
@@ -264,83 +310,81 @@ La Figura~\ref{fig:recursos} compara el número de puertas de Toffoli por llamad
 
 El análisis de sensibilidad estudia cómo cambian la separación entre candidatos y los recursos al variar \(N\) y \(b\). La Tabla~\ref{tab:eval-sensibilidad} resume los resultados.
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{l r r r r}
-\hline\hline
-Configuración & \(N'\) medio & Puntuación correcta & Máxima incorrecta & Margen \\
-\hline
-\(b=4\), \(N=1000\) & 31,6 & 27,1 & 13,3 & 13,8 \\
-\(b=4\), \(N=5000\) & 161,0 & 136,9 & 67,9 & 69,0 \\
-\(b=8\), \(N=1000\) & 31,6 & 26,5 & 14,2 & 12,3 \\
-\(b=8\), \(N=5000\) & 161,0 & 134,6 & 69,3 & 65,3 \\
-\hline
-\end{tabular}
-\caption[Análisis de sensibilidad]{Efecto de \(N\) y \(b\) sobre la separación entre el candidato correcto y el mejor incorrecto. Fuente: elaboración propia.}
+\begin{table}[!htbp]
+\caption[Análisis de sensibilidad]{Análisis de sensibilidad}
 \label{tab:eval-sensibilidad}
+\centering
+\begin{tabularx}{\linewidth}{@{}r r R R R R@{}}
+\toprule
+\(\boldsymbol{b}\) & \(\boldsymbol{N}\) & \(\boldsymbol{N'}\)\par \tablehead{medio} & \tablehead{Puntuación}\par \tablehead{correcta} & \tablehead{Máxima}\par \tablehead{incorrecta} & \tablehead{Margen} \\
+\midrule
+4 & 1000 & 31,6 & 27,1 & 13,3 & 13,8 \\
+\addlinespace[4pt]
+4 & 5000 & 161,0 & 136,9 & 67,9 & 69,0 \\
+\addlinespace[4pt]
+8 & 1000 & 31,6 & 26,5 & 14,2 & 12,4 \\
+\addlinespace[4pt]
+8 & 5000 & 161,0 & 134,6 & 69,3 & 65,3 \\
+\bottomrule
+\end{tabularx}
+\floatnote{Efecto de \(N\) y \(b\) sobre la separación entre el candidato correcto y el mejor incorrecto. Fuente: elaboración propia.}
 \end{table}
 
-El aumento de \(N\) de 1000 a 5000 multiplica por cinco el número de pares y, aproximadamente, por cinco el número de pares filtrados y la puntuación correcta. La puntuación máxima incorrecta también crece, pero el margen crece más deprisa: pasa de 13,8 a 69,0 para \(b=4\). Este comportamiento es coherente con la relación señal/ruido: la señal crece linealmente con \(N\), mientras que el máximo de \(2^b\) variables aleatorias crece más despacio.
+Al multiplicar \(N\) por cinco crecen aproximadamente por cinco tanto la puntuación correcta como la incorrecta media. El margen medio para \(b=4\) pasa de 13,8 a 69,0. Con \(b\) fijo, este crecimiento es compatible con medias y diferencias lineales en \(N\); interpretar el máximo incorrecto exige considerar también sus correlaciones.
 
 El aumento de \(b\) de 4 a 8 mantiene el número de pares filtrados, porque el filtro no depende de \(b\), pero multiplica por 16 el número de candidatos. La puntuación máxima incorrecta aumenta ligeramente (de 13,3 a 14,2 para \(N=1000\); de 67,9 a 69,3 para \(N=5000\)), y el margen disminuye en consecuencia. La separación sigue siendo suficiente para las 30 semillas, pero el efecto muestra que la dimensión de la subclave es un factor limitante.
 
-La Figura~\ref{fig:inversion} ilustra la evolución de la inversión media del ataque con el número de pares. La inversión media, entendida como el número de evaluaciones necesarias para completar la búsqueda, crece de forma aproximadamente lineal con \(N'\) en el ataque clásico y de forma aproximadamente cuadrática en la búsqueda de Dürr--Høyer, porque cada llamada al oráculo recorre todos los pares. Esta diferencia es la que explica que, para \(b\le8\), la búsqueda con umbral sea preferible a la búsqueda de máximo sin conocimiento previo.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.78\textwidth]{figures/inversionmedia.png}
-\caption[Inversión media del ataque]{Evolución de la inversión media del ataque con el número de pares. La figura procede de la campaña de simulación y se incluye como complemento visual de la Tabla~\ref{tab:eval-sensibilidad}. Fuente: elaboración propia.}
-\label{fig:inversion}
-\end{figure}
+Para \(b\) fijo, el conteo por tabla y la búsqueda sobre el oráculo secuencial tienen coste lineal en \(N'\), salvo los factores debidos al tamaño del contador. Dürr--Høyer cambia el número de candidatos examinados, pero no añade un factor cuadrático en el número de pares.
 
 \section{Contraste con las predicciones analíticas}
 \label{sec:eval-contraste}
 
-La Tabla~\ref{tab:eval-contraste} compara las predicciones analíticas con las medidas. La probabilidad de la característica coincide con la predicción dentro del error muestral. La tasa de filtrado efectiva se desvía de la predicción idealizada en un factor cercano a diez, como anticipaba la hipótesis H2. La relación señal/ruido efectiva es menor que la idealizada, pero sigue siendo alta. El tamaño del contador coincide con el calculado a partir de \(N'\). Los recursos del circuito coinciden con el modelo de la Sección~\ref{sec:oraculo}.
+La Tabla~\ref{tab:eval-contraste} contrasta el modelo uniforme con las frecuencias observadas. La diferencia entre característica y diferencial y el carácter retrospectivo del umbral limitan las inferencias estadísticas. Las cifras de puertas proceden de la síntesis del circuito; no constituyen una medición independiente del mismo modelo.
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{p{0.28\textwidth} p{0.20\textwidth} p{0.20\textwidth} p{0.20\textwidth}}
-\hline\hline
-Magnitud & Predicción idealizada & Medida & Desviación \\
-\hline
-Probabilidad \(p\) & 0,0264 & 0,0269 & \(+2\%\) \\
-Tasa de filtrado \(\beta\) & \(5{,}49\cdot10^{-4}\) & \(5{,}27\cdot10^{-3}\) & \(\times9{,}6\) \\
-\(N'\) para \(N=5000\) & 135 & 161 & \(+19\%\) \\
-\(S/N\) para \(b=8\) & 1728 & 180 & \(\times0{,}10\) \\
-Bits del contador \(m\) & 8 & 8 & 0 \\
-Toffoli por llamada (\(b=4\)) & 52\,494 & 52\,494 & 0 \\
-Qubits (\(b=4\)) & 28 & 28 & 0 \\
-\hline
-\end{tabular}
-\caption[Contraste entre predicciones y medidas]{Contraste entre las predicciones analíticas y los valores medidos en la simulación para \(N=5000\). Fuente: elaboración propia.}
+\begin{table}[!htbp]
+\caption[Contraste entre predicciones y medidas]{Contraste entre predicciones y medidas}
 \label{tab:eval-contraste}
+\centering
+\begin{tabularx}{\linewidth}{@{}P{0.30\linewidth} C C P{0.18\linewidth}@{}}
+\toprule
+\tablehead{Magnitud} & \tablehead{Predicción idealizada} & \tablehead{Resultado} & \tablehead{Desviación} \\
+\midrule
+Característica \(p\) / diferencial \(\widehat p_D\) & 0,0264 & 0,0269 & Magnitudes distintas \\
+\addlinespace[3pt]
+Tasa condicionada \(\beta\) & \(5{,}49\cdot10^{-4}\) & \(5{,}41\cdot10^{-3}\) & \(\times9{,}9\) \\
+\addlinespace[3pt]
+\(N'\) para \(N=5000\) & 135 & 161 & \(+19\%\) \\
+\addlinespace[3pt]
+Índice ideal / cociente de medias & 1728 (ideal) & 27,94 (empírico) & No equivalentes \\
+\addlinespace[3pt]
+Bits del contador \(m\) & 8 & 8 & 0 \\
+\addlinespace[3pt]
+Toffoli por llamada (\(b=4\)) & --- & 52\,499 & Síntesis \\
+\addlinespace[3pt]
+Qubits (\(b=4\)) & 28 & 28 & Construcción \\
+\bottomrule
+\end{tabularx}
+\floatnote{Contraste entre las predicciones analíticas y los valores medidos en la simulación para \(N=5000\). Fuente: elaboración propia.}
 \end{table}
 
-La desviación de \(\beta\) merece una discusión detallada. La hipótesis S2 supone que, para un candidato incorrecto, la diferencia obtenida tras el descifrado parcial se distribuye uniformemente. En un cifrador de cuatro rondas, esa hipótesis es solo aproximada: la diferencia de entrada \(\texttt{0B00}\) tiene una transición de alta probabilidad en la primera ronda, y la distribución de la diferencia de salida conserva correlaciones con la entrada. Como consecuencia, la probabilidad de que un par incorrecto supere el filtro es mayor que la estimada con un modelo uniforme. El efecto no invalida el ataque, pero reduce el margen y debe tenerse en cuenta en el dimensionamiento de \(N\).
+La desviación de \(\beta\) indica que el filtro no se comporta como en el modelo uniforme. Debe analizarse mediante la estructura de las diferencias y la distribución de votos. No basta con sustituir \(\beta\) en el índice idealizado: los pares correctos también producen votos a subclaves incorrectas.
+
+\input{chapters/validacion-qiskit}
 
 \section{Discusión}
 \label{sec:eval-discusion}
 
-Los resultados experimentales confirman las hipótesis H1 y H2. La primera se confirma porque el coste dominante en el modelo Q1 con datos cableados es la generación y el filtrado clásico de los pares: incluso la mejor variante cuántica, la búsqueda de Grover con umbral, requiere tres llamadas al oráculo para la versión reducida y doce para la versión completa, y cada llamada recorre todos los pares filtrados. La segunda se confirma porque la tasa de filtrado efectiva es aproximadamente diez veces la idealizada y el número de pares filtrados es un 19\,\% mayor que la predicción.
+El ataque clásico recupera la subclave en las muestras estudiadas y Grover amplifica el candidato marcado con el umbral diagnóstico. Para \(b=8,N'=161\), doce llamadas al circuito requieren 1\,093\,668 Toffoli, además de las difusiones, frente a unos 1363 votos del conteo clásico. Aunque son unidades distintas, estas cifras no apoyan una ventaja práctica de esta implementación.
 
-La separación entre las puntuaciones correctas e incorrectas es el resultado más favorable del experimento. Para \(N=5000\), el intervalo entre 88 y 112 está vacío en las 30 semillas, lo que permite fijar un umbral seguro y usar una búsqueda de Grover con \(M=1\). Para \(N=1000\), el margen es menor pero sigue siendo positivo en todas las semillas, con un mínimo de 6 puntos. La recuperación clásica es correcta en 30 de 30 semillas en todas las configuraciones.
+La prueba independiente muestra que el umbral puede fallar aunque el máximo clásico sea correcto. Con 1000 pares se pierde separación en tres de treinta claves nuevas; con 5000 no se observa esa pérdida. La comparación de probabilidades debe incorporar este efecto antes de valorar el coste de repetir la búsqueda.
 
-El recuento de recursos muestra que la versión reducida cabe en el límite de 30 qubits, con 26 qubits para \(N=1000\) y 28 para \(N=5000\). La versión completa, con 44 qubits, queda fuera de la simulación exacta con vector de estado, pero su coste se estima de forma analítica. El crecimiento del número de puertas con \(N'\) es lineal, como predice el modelo, y el salto de \(b=4\) a \(b=8\) se explica por el mayor número de S-cajas inversas y de controles.
-
-Desde el punto de vista del coste total, la conclusión es negativa para la ventaja cuántica en Q1. El ataque clásico con DDT inversa procesa los pares filtrados con unas 1449 consultas a tabla, frente a las 3864 evaluaciones reversibles de la mejor variante cuántica. Aunque las evaluaciones reversibles no son directamente comparables con las consultas clásicas, la diferencia de orden de magnitud y el coste adicional de la descomputación hacen que la ventaja en número de consultas no se traduzca en una ventaja práctica. Esta conclusión es coherente con la literatura y con la observación de que la ganancia relevante del criptoanálisis diferencial cuántico procede de la reducción de datos en Q2.
+Los costes observados son compatibles con la hipótesis de que el recorrido reversible de los pares compensa el ahorro de consultas. La tasa de filtrado, mayor que la aproximación uniforme, también concuerda con lo previsto, aunque por sí sola no explica el origen de la desviación. La comparación con Dürr--Høyer permanece en el plano teórico.
 
 \section{Amenazas a la validez}
 \label{sec:eval-amenazas}
 
-La interpretación de los resultados está sujeta a límites de generalización, de medición y de simulación. Se controlan mediante las siguientes consideraciones.
+Los resultados corresponden a una SPN de 16 bits. La campaña de referencia usa treinta semillas; la validación del umbral añade treinta claves de prueba distintas de las de calibración. Los tamaños de muestra comparten prefijos dentro de una semilla y pueden repetir pares. Los umbrales diagnósticos conocen la clave evaluada; los fijos se calibran por separado, pero se han probado sobre una colección pequeña y un único cifrador.
 
-\begin{itemize}
- \item \textbf{Validez externa.} Los resultados obtenidos sobre una SPN de 16 bits no se extrapolan a cifradores reales. Las expresiones de coste se formulan en función de \(b\), \(N\), \(p\) y \(\beta\) para que puedan reinstanciarse, pero sus valores numéricos solo son válidos para la instancia estudiada.
- \item \textbf{Validez de constructo.} El número de consultas no mide el tiempo de ejecución. Por ello se informa también del coste de cada consulta, y los costes clásicos y cuánticos se expresan en la misma unidad, con la advertencia de que una operación reversible es mucho más cara que una clásica.
- \item \textbf{Validez interna.} Las probabilidades de característica se basan en la hipótesis de cifrador de Markov. La simulación con claves aleatorias permite detectar desviaciones respecto de los valores teóricos, como la observada en \(\beta\).
- \item \textbf{Simulabilidad.} El límite de qubits del simulador obliga a reducir la instancia cuántica, lo que puede ocultar efectos que solo aparecen a mayor escala. Las extrapolaciones se señalan explícitamente.
- \item \textbf{Implementación.} La versión Qiskit del oráculo se valida frente al simulador de referencia, pero no se ejecuta en hardware real. Los recuentos de puertas corresponden al nivel lógico y no incluyen la transpilación a un conjunto de puertas físico ni la corrección de errores.
-\end{itemize}
+La comparación usa votos clásicos y puertas cuánticas, sin convertirlos a tiempo, energía ni coste físico común. Las magnitudes estadísticas también tienen límites: la frecuencia del diferencial no mide la de una característica, y la uniformidad de diferencias no equivale a la hipótesis de Markov.
+
+Las campañas simulan las amplitudes de los candidatos. Las pruebas del circuito completo en Qiskit cubren uno, dos y cuatro pares. Los circuitos grandes se generan y cuentan a nivel lógico; sus vectores completos no se simulan.

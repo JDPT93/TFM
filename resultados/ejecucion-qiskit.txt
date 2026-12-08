@@ -1,0 +1,12 @@
+/Users/jdpt93/Documents/Académicos/Máster en Computación Cuántica/Trabajo de Fin de Estudio/Repositorio/TFM/code/experimentos_qiskit.py:16: DeprecationWarning: Using Qiskit with Python 3.9 is deprecated as of the 2.1.0 release. Support for running Qiskit with Python 3.9 will be removed in the 2.3.0 release, which coincides with when Python 3.9 goes end of life.
+  import qiskit
+training classical scores complete
+testing classical scores complete
+120 four-qubit Qiskit searches and measurements complete
+full gate oracle, pairs= 1
+{'n_filtered': 1, 'theta': 1, 'scores': [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], 'resources': {'qubits': 17, 'toffoli': 228, 'cnot': 107, 'x': 67, 'depth': 280}, 'phase_error': 5.551115123125783e-17, 'iterations': 2, 'marked': 2, 'marked_probability': 0.9453124999999947, 'formula_probability': 0.9453124999999999, 'clean_probability': 0.9999999999999947, 'compiled': [{'level': 0, 'depth': 2148, 'operations': {'cx': 1475, 't': 912, 'tdg': 684, 'h': 218, 'x': 39}}, {'level': 1, 'depth': 2086, 'operations': {'cx': 1435, 't': 888, 'tdg': 666, 'h': 208, 'x': 39}}], 'state_bytes': 2097152, 'seconds': 1.0402434170000001}
+full gate oracle, pairs= 2
+{'n_filtered': 2, 'theta': 2, 'scores': [0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1], 'resources': {'qubits': 18, 'toffoli': 460, 'cnot': 213, 'x': 155, 'depth': 572}, 'phase_error': 5.551115123125783e-17, 'iterations': 3, 'marked': 1, 'marked_probability': 0.961318969726555, 'formula_probability': 0.9613189697265625, 'clean_probability': 0.9999999999999925, 'compiled': [{'level': 0, 'depth': 4296, 'operations': {'cx': 2973, 't': 1839, 'tdg': 1383, 'h': 434, 'x': 60}}, {'level': 1, 'depth': 4221, 'operations': {'cx': 2919, 't': 1807, 'tdg': 1359, 'h': 424, 'x': 60}}], 'state_bytes': 4194304, 'seconds': 3.3503476249999995}
+full gate oracle, pairs= 4
+{'n_filtered': 4, 'theta': 4, 'scores': [0, 1, 0, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 2, 0, 1], 'resources': {'qubits': 19, 'toffoli': 944, 'cnot': 425, 'x': 291, 'depth': 1144}, 'phase_error': 5.551115123125783e-17, 'iterations': 3, 'marked': 1, 'marked_probability': 0.961318969726555, 'formula_probability': 0.9613189697265625, 'clean_probability': 0.9999999999999925, 'compiled': [{'level': 0, 'depth': 8786, 'operations': {'cx': 6089, 't': 3775, 'tdg': 2835, 'h': 888, 'x': 108}}, {'level': 1, 'depth': 8756, 'operations': {'cx': 6061, 't': 3767, 'tdg': 2829, 'h': 878, 'x': 108}}], 'state_bytes': 8388608, 'seconds': 11.048909083}
+Exact enumeration and resource scaling complete: resultados/qiskit.json

@@ -1,0 +1,43 @@
+\begin{table}[!htbp]
+\caption[Acumulación de puntuaciones en la variante reducida]{Acumulación de puntuaciones en la variante reducida}
+\label{tab:ejemplo-puntuaciones}
+\centering
+\begin{tabularx}{\linewidth}{@{}c C C C C@{}}
+\toprule
+{\bfseries \(k\)} & {\bfseries 1 par} & {\bfseries 2 pares} & {\bfseries 4 pares} & {\bfseries Todos los pares} \\
+\midrule
+\texttt{0} & 0 & 0 & 0 & 50 \\
+\addlinespace[3pt]
+\texttt{1} & 0 & 0 & 1 & 50 \\
+\addlinespace[3pt]
+\texttt{2} & 0 & 0 & 0 & 9 \\
+\addlinespace[3pt]
+\texttt{3} & 1 & 2 & 4 & 150 \\
+\addlinespace[3pt]
+\texttt{4} & 0 & 0 & 1 & 43 \\
+\addlinespace[3pt]
+\texttt{5} & 0 & 0 & 0 & 42 \\
+\addlinespace[3pt]
+\texttt{6} & 0 & 0 & 1 & 77 \\
+\addlinespace[3pt]
+\texttt{7} & 0 & 0 & 0 & 6 \\
+\addlinespace[3pt]
+\texttt{8} & 0 & 0 & 0 & 0 \\
+\addlinespace[3pt]
+\texttt{9} & 0 & 0 & 0 & 4 \\
+\addlinespace[3pt]
+\texttt{A} & 0 & 0 & 0 & 0 \\
+\addlinespace[3pt]
+\texttt{B} & 0 & 0 & 0 & 0 \\
+\addlinespace[3pt]
+\texttt{C} & 0 & 0 & 0 & 24 \\
+\addlinespace[3pt]
+\texttt{D} & 1 & 1 & 2 & 28 \\
+\addlinespace[3pt]
+\texttt{E} & 0 & 0 & 0 & 21 \\
+\addlinespace[3pt]
+\texttt{F} & 0 & 1 & 1 & 22 \\
+\bottomrule
+\end{tabularx}
+\floatnote{Los tres primeros tamaños son prefijos de la misma muestra. El candidato correcto es \texttt{3}; la última columna corresponde a los 5000 pares originales después del filtrado. Fuente: elaboración propia, a partir de \texttt{resultados/qiskit.json}.}
+\end{table}

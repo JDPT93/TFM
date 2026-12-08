@@ -100,6 +100,23 @@ def score_pair(pairs, k2, k4):
     return total
 
 
+def score_all_inverted(pairs, b=8):
+    """Vote only for compatible candidates using an inverted S-box table."""
+    if b not in (4, 8):
+        raise ValueError("b must be 4 or 8")
+    lookup = {(c, cp): [k for k in range(16)
+                        if INV_SBOX[c ^ k] ^ INV_SBOX[cp ^ k] == 6]
+              for c in range(16) for cp in range(16)}
+    scores = [0] * (1 << b)
+    for _p, _pp, c, cp in pairs:
+        low = lookup[c & 15, cp & 15]
+        high = lookup[(c >> 8) & 15, (cp >> 8) & 15] if b == 8 else [0]
+        for k2 in high:
+            for k4 in low:
+                scores[16 * k2 + k4] += 1
+    return scores
+
+
 def rounds_three(state, keys):
     for r in range(3):
         state ^= keys[r]
@@ -138,7 +155,7 @@ def trial_b4(seed, n):
         "target_score": scores[target],
         "max_incorrect": max(scores[k] for k in range(16) if k != target),
         "second_score": second,
-        "recovered": best == target,
+        "recovered": scores[target] > max(scores[k] for k in range(16) if k != target),
         "correct_pairs": correct_pairs(pairs, keys),
     }
 
@@ -164,7 +181,7 @@ def trial_b8(seed, n):
         "best_score": scores[best],
         "target_score": scores[target],
         "max_incorrect": max(scores[k] for k in range(256) if k != target),
-        "recovered": best == target,
+        "recovered": scores[target] > max(scores[k] for k in range(256) if k != target),
         "correct_pairs": correct_pairs(pairs, keys),
     }
 
@@ -187,61 +204,16 @@ def sbox_inverse_anf():
 
 
 def sbox_gate_count():
-    toffoli = 0
-    cnot = 0
-    xgates = 0
-    depth = 0
-    for coeffs in sbox_inverse_anf():
-        bit_toffoli = 0
-        bit_cnot = 0
-        bit_x = 0
-        for mask, coeff in enumerate(coeffs):
-            if not coeff:
-                continue
-            d = bin(mask).count("1")
-            if d == 0:
-                bit_x += 1
-            elif d == 1:
-                bit_cnot += 1
-            elif d == 2:
-                bit_toffoli += 1
-            else:
-                bit_toffoli += 2 * d - 3
-        toffoli += bit_toffoli
-        cnot += bit_cnot
-        xgates += bit_x
-        depth = max(depth, bit_toffoli + bit_cnot + bit_x)
-    return toffoli, cnot, xgates, depth
+    from oraculo import Circuit, apply_inv_sbox
+    circuit = Circuit(9)
+    apply_inv_sbox(circuit, list(range(4)), list(range(4, 8)), [8])
+    r = circuit.resources()
+    return r["toffoli"], r["cnot"], r["x"], r["depth"]
 
 
-def oracle_resources(n_filtered, m, gate_model=None):
-    if gate_model is None:
-        gate_model = sbox_gate_count()
-    ts, cs, xs, ds = gate_model
-    t_eq = 5
-    c_eq = 0
-    x_eq = 2
-    t_inc = (m - 1) ** 2
-    c_inc = 1
-    t_cmp = m
-    c_cmp = 2 * m
-    x_cmp = 2 * m
-    t_pair = 4 * ts + 2 * t_eq + t_inc
-    c_pair = 4 * cs + 2 * c_eq + 1 + 4 + c_inc
-    x_pair = 4 * xs + 2 * x_eq
-    t_total = 2 * n_filtered * t_pair + t_cmp
-    c_total = 2 * n_filtered * c_pair + c_cmp
-    x_total = 2 * n_filtered * x_pair + x_cmp
-    d_pair = 4 * ds + 2 * t_eq + (m - 1) + 5
-    depth = 2 * n_filtered * d_pair + t_cmp
-    return {
-        "toffoli": t_total,
-        "cnot": c_total,
-        "x": x_total,
-        "depth": depth,
-        "t_pair": t_pair,
-        "c_pair": c_pair,
-    }
+def oracle_resources(n_filtered, m, theta=100, b=4):
+    from oraculo import resource_bound
+    return resource_bound(n_filtered, m, theta, b=b)
 
 
 def grover_probability(scores, marked, iterations):
@@ -255,37 +227,52 @@ def grover_probability(scores, marked, iterations):
     return sum(abs(amp[k]) ** 2 for k in marked)
 
 
-def summarize_b4(n, trials, seeds):
-    data = [trial_b4(s, n) for s in seeds]
+def summarize(n, trials, seeds, b):
+    if n <= 0 or b not in (4, 8):
+        raise ValueError("n must be positive and b must be 4 or 8")
+    seeds = list(seeds)
+    if not seeds or trials != len(seeds):
+        raise ValueError("trials must equal the nonzero number of seeds")
+    trial = trial_b4 if b == 4 else trial_b8
+    data = [trial(seed, n) for seed in seeds]
     nf = [d["n_filtered"] for d in data]
     cp = [d["correct_pairs"] for d in data]
     ts = [d["target_score"] for d in data]
     mi = [d["max_incorrect"] for d in data]
     rec = sum(d["recovered"] for d in data)
-    margins = [d["target_score"] - d["max_incorrect"] for d in data]
-    thresholds = [(d["target_score"] + d["max_incorrect"]) // 2 for d in data]
+    margins = [correct - incorrect for correct, incorrect in zip(ts, mi)]
+    # Diagnostic threshold: uses the known key, so is not an attack procedure.
+    thresholds = [(correct + incorrect + 1) // 2
+                  for correct, incorrect in zip(ts, mi)]
     probs = []
     for d, theta in zip(data, thresholds):
-        marked = [k for k, s in enumerate(d["scores"]) if s >= theta]
-        t = max(1, int(math.floor(math.pi / 4 * math.sqrt(16 / max(1, len(marked))))))
-        probs.append((len(marked), t, grover_probability(d["scores"], marked, t)))
+        marked = [k for k, score in enumerate(d["scores"]) if score >= theta]
+        angle = math.asin(math.sqrt(len(marked) / (1 << b))) if marked else 0
+        iterations = int(math.floor(math.pi / (4 * angle))) if angle else 0
+        probability = grover_probability(d["scores"], marked, iterations)
+        target_probability = probability / len(marked) if d["target"] in marked else 0
+        probs.append((len(marked), iterations, target_probability))
+    incorrect_mean = statistics.mean(
+        score for d in data for k, score in enumerate(d["scores"]) if k != d["target"])
     return {
-        "n": n,
-        "trials": trials,
+        "n": n, "trials": trials,
         "n_filtered_mean": statistics.mean(nf),
-        "n_filtered_min": min(nf),
-        "n_filtered_max": max(nf),
+        "n_filtered_min": min(nf), "n_filtered_max": max(nf),
         "correct_pairs_mean": statistics.mean(cp),
         "target_score_mean": statistics.mean(ts),
-        "target_score_min": min(ts),
-        "target_score_max": max(ts),
+        "target_score_min": min(ts), "target_score_max": max(ts),
         "max_incorrect_mean": statistics.mean(mi),
-        "max_incorrect_max": max(mi),
-        "margin_mean": statistics.mean(margins),
-        "margin_min": min(margins),
-        "recovered": rec,
-        "recovery_rate": rec / trials,
-        "m_min": max(1, math.ceil(math.log2(max(nf) + 1))),
+        "max_incorrect_min": min(mi), "max_incorrect_max": max(mi),
+        "incorrect_score_mean": incorrect_mean,
+        "score_ratio": statistics.mean(ts) / incorrect_mean if incorrect_mean else math.inf,
+        "votes_mean": statistics.mean(sum(d["scores"]) for d in data),
+        "margin_mean": statistics.mean(margins), "margin_min": min(margins),
+        "global_gap": min(ts) - max(mi),
+        "beta_joint": (sum(nf) - sum(cp)) / (trials * n),
+        "beta_conditional": (sum(nf) - sum(cp)) / (trials * n - sum(cp)),
+        "recovered": rec, "recovery_rate": rec / trials,
+        "m_min": max(1, max(nf).bit_length()),
+        "threshold_mean": statistics.mean(thresholds),
         "grover_solutions_mean": statistics.mean(p[0] for p in probs),
         "grover_iterations_mean": statistics.mean(p[1] for p in probs),
         "grover_prob_mean": statistics.mean(p[2] for p in probs),
@@ -293,25 +280,12 @@ def summarize_b4(n, trials, seeds):
     }
 
 
+def summarize_b4(n, trials, seeds):
+    return summarize(n, trials, seeds, 4)
+
+
 def summarize_b8(n, trials, seeds):
-    data = [trial_b8(s, n) for s in seeds]
-    nf = [d["n_filtered"] for d in data]
-    cp = [d["correct_pairs"] for d in data]
-    ts = [d["target_score"] for d in data]
-    mi = [d["max_incorrect"] for d in data]
-    rec = sum(d["recovered"] for d in data)
-    return {
-        "n": n,
-        "trials": trials,
-        "n_filtered_mean": statistics.mean(nf),
-        "correct_pairs_mean": statistics.mean(cp),
-        "target_score_mean": statistics.mean(ts),
-        "max_incorrect_mean": statistics.mean(mi),
-        "max_incorrect_max": max(mi),
-        "recovered": rec,
-        "recovery_rate": rec / trials,
-        "m_min": max(1, math.ceil(math.log2(max(nf) + 1))),
-    }
+    return summarize(n, trials, seeds, 8)
 
 
 def distribution_b4(n, seeds):
@@ -351,10 +325,11 @@ def main():
     print("DIST_B4_5000", {k: v for k, v in dist.items() if k not in ("correct_scores", "incorrect_scores")})
     print("CORRECT_SCORES", dist["correct_scores"])
     # N' de las configuraciones de tab:eval-recursos: 32 es el redondeo de
-    # Np=31,6 para N=1000, 161 la media empirica y 185 el maximo observado.
-    print("RESOURCES_N1000_M6", oracle_resources(32, 6, gate))
-    print("RESOURCES_N5000_M8", oracle_resources(161, 8, gate))
-    print("RESOURCES_MAX_M8", oracle_resources(185, 8, gate))
+    # N'=31,6 para N=1000, 161 la media empirica y 185 el maximo observado.
+    print("RESOURCES_N1000_M6", oracle_resources(32, 6, theta=20))
+    print("RESOURCES_N5000_M8", oracle_resources(161, 8, theta=100))
+    print("RESOURCES_MAX_M8", oracle_resources(185, 8, theta=100))
+    print("RESOURCES_B8_M8", oracle_resources(161, 8, theta=100, b=8))
     print("DIRECT_B4", trial_b4(7, 5000))
     print("DIRECT_B8", trial_b8(7, 5000))
 

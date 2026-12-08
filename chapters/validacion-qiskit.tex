@@ -1,0 +1,207 @@
+\section{Validación del circuito completo en Qiskit}
+\label{sec:validacion-qiskit}
+
+La simulación de las amplitudes del registro de candidatos comprueba la búsqueda, pero no detecta por sí sola un error en el cálculo reversible de la puntuación. Por este motivo se ejecutó una validación adicional con el circuito de puertas completo. Se utilizaron los primeros uno, dos y cuatro pares filtrados de la semilla 7. Estos tamaños permiten incluir todos los auxiliares en el vector de estado sin sustituir el oráculo por una matriz de fases precalculada.
+
+\subsection{Preparación y criterio de aceptación}
+
+Las pruebas se ejecutaron con Python 3.9.6, NumPy 2.0.2 y Qiskit 2.2.3, en un sistema de arquitectura ARM64. El programa conserva las versiones y las huellas SHA-256 de los tres módulos que producen el experimento. No se utilizó un procesador cuántico ni un modelo de ruido. La clase \texttt{Statevector} representa y evoluciona el estado puro del circuito \citep{ibmstatevector}; el resultado es una simulación ideal de las puertas especificadas.
+
+El registro de cuatro candidatos se prepara con Hadamard y el qubit de resultado en \(\ket{-}\). Los demás qubits comienzan en cero. Si \(a(k)=[A(k)\geq\theta]\), el estado esperado después de una llamada es
+\begin{equation}
+ \ket{\psi_{\rm esperado}}=
+ \frac{1}{4}\sum_{k=0}^{15}(-1)^{a(k)}\ket{k}\ket{0}_{w,f,c,a}\ket{-}_{r}.
+ \label{eq:estado-validacion}
+\end{equation}
+El orden de los registros en esta expresión es conceptual; en el simulador se respeta la numeración explícita de qubits del generador. El candidato ocupa los cuatro bits menos significativos. Esta decisión permite comparar directamente el índice entero de una amplitud con el valor hexadecimal de la subclave.
+
+La comparación se realiza sobre el vector completo, antes de medir. No basta con comprobar que las probabilidades suman uno o que el candidato correcto aparece con frecuencia elevada: un error de fase o un auxiliar entrelazado puede pasar esas comprobaciones. Se calcula la distancia máxima entre amplitudes, con la misma convención de fase en la construcción y en el resultado esperado. El error observado es \(5{,}56\cdot10^{-17}\) en las tres instancias, inferior a la tolerancia de \(10^{-12}\) fijada en el programa.
+
+También se ejecuta Grover utilizando ese mismo oráculo secuencial. Después de cada marcado se aplica la difusión únicamente al registro de candidatos; el resultado permanece en \(\ket{-}\). La probabilidad de que todos los registros de trabajo estén a cero se obtiene sumando las amplitudes compatibles con ese estado de los auxiliares. La diferencia respecto de uno es menor que \(8\cdot10^{-15}\). Dentro de la precisión numérica empleada, la búsqueda no deja residuos en el contador ni en los espacios de trabajo.
+
+\input{resultados/qiskit-circuito}
+\input{resultados/qiskit-fase}
+
+El caso de un par marca dos candidatos, por lo que se usan dos iteraciones y la probabilidad conjunta de los marcados es 0,9453125. Con dos y cuatro pares queda una sola solución para los umbrales elegidos y tres iteraciones producen 0,961318970. Estas probabilidades coinciden con la expresión analítica de Grover. El ejemplo muestra además que el número de pares y el umbral determinan conjuntamente cuántos estados se marcan; no es correcto asumir una solución única en cualquier prefijo de datos.
+
+\subsection{Recuento lógico y descomposición de Toffoli}
+
+La Tabla~\ref{tab:qiskit-circuito} cuenta la secuencia del oráculo antes de descomponer Toffoli. Las puertas \(X\) corresponden a los bits reales de los textos cifrados y a las comparaciones, de modo que estas cifras son medidas del circuito generado. Difieren de las cotas de carga de constantes de la Tabla~\ref{tab:eval-recursos}. En cambio, el número de Toffoli y CNOT para un tamaño y umbral fijados no depende del valor de esos textos.
+
+Cada Toffoli es una operación de tres qubits. Para examinar el efecto de una representación con puertas de uno y dos qubits se transpila el oráculo a la base \(\{X,H,T,T^\dagger,\mathrm{CNOT}\}\), con semilla 37 y niveles de optimización 0 y 1. La Tabla~\ref{tab:qiskit-transpilacion} recoge el resultado obtenido por Qiskit. Se mantiene la conectividad lógica completa; introducir las restricciones de un dispositivo requeriría seleccionar una arquitectura y contabilizar, entre otras operaciones, el encaminamiento de los qubits.
+
+\input{resultados/qiskit-transpilacion}
+
+Para cuatro pares, la representación lógica tiene profundidad 1144. En la base descompuesta, el nivel 0 alcanza profundidad 8786 y el nivel 1, 8756. El número de CNOT pasa de 6089 a 6061 entre esos niveles. La reducción es pequeña en esta instancia. No se deduce que un nivel superior sea siempre mejor ni que el circuito alcance una profundidad óptima: se comparan dos salidas concretas del compilador sobre la misma función.
+
+El recuento de \(T+T^\dagger\) es relevante para una futura evaluación con corrección de errores, pero todavía no expresa un coste físico. No se han elegido un código corrector, distancias, fábricas de estados mágicos ni tasas de error. La profundidad tampoco se convierte directamente en segundos, porque las puertas de la base pueden tener duraciones distintas y ejecutarse en paralelo. Las tablas permiten comprobar la descomposición, sin atribuirle una ventaja temporal que no se ha medido.
+
+\subsection{Qué demuestra la simulación completa}
+
+Las tres pruebas enlazan la especificación clásica con una secuencia reversible ejecutada por un simulador cuántico independiente del intérprete de estados de la base. La igualdad de las fases y la limpieza de auxiliares comprueban el contrato necesario para repetir el oráculo dentro de Grover. La coincidencia de la probabilidad final comprueba que la preparación, el marcado y la difusión están conectados en el orden correcto.
+
+El alcance sigue siendo reducido. El mayor circuito simulado de esta forma usa cuatro pares, mientras que las campañas con 5000 pares originales conservan alrededor de 161 después del filtro. Para esas muestras se genera y cuenta el circuito, pero no se evoluciona su vector completo. La diferencia se declara porque una simulación sobre cuatro candidatos binarios y otra sobre todos los registros auxiliares responden a preguntas distintas. La primera comprueba la búsqueda condicionada a un predicado; la segunda comprueba además cómo se calcula ese predicado.
+
+\section{Umbral calibrado con muestras independientes}
+\label{sec:umbral-validacion}
+
+La campaña diagnóstica elige el umbral usando la puntuación correcta de la misma muestra. Esta elección permite verificar Grover con una única solución, pero ofrece una evaluación favorable que no está disponible para un atacante. Se ejecutó una segunda campaña que fija el umbral con claves y datos de calibración y lo aplica después a claves diferentes. El experimento mide cuánto cambia el resultado cuando se retira esa información de la muestra evaluada.
+
+\subsection{Separación de calibración y prueba}
+
+La calibración utiliza las semillas 1--30. Las pruebas usan 1001--1030. En ambos grupos se generan cinco subclaves independientes por semilla y se conserva el mismo procedimiento de cifrado, filtrado y puntuación. Dentro de cada semilla, la muestra de 1000 pares es un prefijo de la de 5000; por ello las comparaciones entre tamaños están emparejadas y no se consideran sesenta claves independientes. Entre calibración y prueba no se reutiliza una semilla.
+
+Para cada tamaño se obtienen dos extremos de calibración: el máximo de todas las puntuaciones incorrectas, \(u\), y el mínimo de las puntuaciones correctas, \(v\). Cuando \(u<v\), cualquier entero en \((u,v]\) separa las clases de calibración. Se elige una regla determinista:
+\begin{equation}
+ \theta_{\rm fijo}=\left\lceil\frac{u+v}{2}\right\rceil.
+ \label{eq:umbral-calibrado}
+\end{equation}
+Después se congela el umbral. La clave verdadera de las muestras de prueba se utiliza únicamente para evaluar qué candidatos se han marcado y con qué probabilidad se recupera el correcto. No interviene en la elección de \(\theta_{\rm fijo}\).
+
+\input{resultados/umbral-independiente}
+
+La regla produce \(\theta=20\) para 1000 pares y \(\theta=100\) para 5000. En la prueba, el mínimo correcto del primer tamaño baja a 19 y el máximo incorrecto sube a 20. La separación observada durante la calibración no se conserva para todas las claves nuevas. Con 5000 pares, el mínimo correcto es 112 y el máximo incorrecto, 83; el umbral 100 permanece entre ambos extremos en las treinta pruebas.
+
+Esta calibración utiliza claves conocidas de un conjunto de entrenamiento. Es una aproximación operativa más realista que el umbral diagnóstico, aunque depende de que el atacante pueda obtener una colección representativa de instancias conocidas y de que su distribución sea comparable a la del objetivo. El Trabajo no supone que esas condiciones se cumplan automáticamente para un cifrador real. El coste de construir la colección y calcular sus puntuaciones también forma parte de la preparación del ataque.
+
+\subsection{Búsqueda aislada y medidas en Qiskit}
+
+Para cada una de las treinta claves de prueba y cada tamaño se construye un circuito Qiskit de cuatro qubits. Se ejecutan dos condiciones: umbral fijo y umbral diagnóstico. En total son 120 búsquedas. Cada una realiza tres iteraciones y 8192 medidas simuladas, con semillas de muestreo registradas. La condición diagnóstica se conserva como control, sin presentarla como una estrategia disponible al atacante.
+
+En esta campaña, el oráculo de fase se representa por \texttt{DiagonalGate}, con las fases obtenidas a partir de las puntuaciones clásicas. Esta construcción permite aislar y comprobar la búsqueda en muchas claves sin reservar los auxiliares del oráculo secuencial. El cálculo clásico de las puntuaciones no desaparece: se utiliza para construir la matriz diagonal. Por ello los costes de esta matriz no sustituyen los del oráculo reversible ni sirven para demostrar una aceleración del ataque completo.
+
+La probabilidad de obtener el candidato correcto depende de si pertenece al conjunto marcado. Para \(B=16\), \(M\) estados marcados y \(\vartheta=\arcsin\sqrt{M/B}\), se tiene
+\begin{equation}
+ P_{k^*}(t)=
+ \begin{cases}
+ \sin^2((2t+1)\vartheta)/M, & k^*\text{ está marcado},\\
+ \cos^2((2t+1)\vartheta)/(B-M), & k^*\text{ no está marcado}.
+ \end{cases}
+ \label{eq:exito-individual}
+\end{equation}
+Los casos \(M=0\) y \(M=B\) se interpretan directamente como una distribución uniforme, evitando divisiones por cero. El programa comprueba la probabilidad de Qiskit frente a esta fórmula con tolerancia \(10^{-12}\).
+
+\input{resultados/qiskit-validacion}
+
+Para 1000 pares y umbral fijo, veintisiete claves marcan una sola solución, dos marcan dos soluciones y una no marca ninguna. La media de la probabilidad de recuperar el candidato correcto es 0,878273. La frecuencia medida es 215\,801/245\,760, aproximadamente 0,878097. El control diagnóstico permanece en 0,961319. La caída no procede de ruido cuántico: ambos circuitos son ideales y cambia únicamente el conjunto que reconoce el umbral.
+
+Con 5000 pares, las treinta muestras de prueba marcan exclusivamente al candidato correcto. La probabilidad media es 0,961319, tanto con umbral fijo como diagnóstico. Las frecuencias de medida son próximas, pero no idénticas, porque los disparos se generan con semillas distintas. Esta fluctuación de medida no altera el hecho de que el vector de estado de cada condición reproduce la misma probabilidad teórica.
+
+\subsection{Inspección de los casos que pierden separación}
+
+Las semillas 1010 y 1012 producen dos candidatos sobre el umbral 20. Sus puntuaciones correctas son 34 y 31, respectivamente, mientras que el máximo incorrecto alcanza exactamente 20. Tres iteraciones, elegidas para una solución, producen una probabilidad individual de 0,165039 para la clave verdadera. La probabilidad conjunta del conjunto marcado es el doble, pero medir un elemento del conjunto no garantiza que sea la subclave correcta.
+
+La semilla 1027 tiene puntuación correcta 19 y máximo incorrecto 9. El ataque clásico identifica bien el máximo, pero el umbral fijo 20 no marca ningún candidato. Grover no dispone entonces de una distinción de fase que amplificar. La probabilidad de observar la subclave verdadera se mantiene en \(1/16=0{,}0625\). Este caso separa dos condiciones que no son equivalentes: que exista un máximo correcto y que un umbral previamente calibrado lo seleccione.
+
+Los tres fallos de separación también explican la media global:
+\begin{equation}
+ \overline P_{k^*}=
+ \frac{27(0{,}961318970)+2(0{,}165039063)+0{,}0625}{30}
+ \approx0{,}878273.
+\end{equation}
+Elegir de nuevo el umbral después de observar estas claves borraría el carácter independiente de la prueba. Los resultados se conservan con la regla original. Una comparación futura entre reglas de calibración necesitaría otro conjunto de validación o una separación adicional para seleccionar la regla sin ajustar sobre la prueba final.
+
+\subsection{Incertidumbre y unidad de repetición}
+
+El número de claves y el número de medidas son dos tamaños muestrales diferentes. Las 245\,760 medidas por fila no representan ese mismo número de problemas criptográficos: proceden de treinta claves, cada una con un circuito y una probabilidad condicionada. Aumentar los disparos reduce el ruido de medida del simulador, pero no aporta claves nuevas ni comprueba la estabilidad del umbral frente a otra distribución de subclaves.
+
+Como referencia para una proporción de éxito entre claves se utiliza el intervalo de Wilson \citep{wilson1927}. Para \(s\) éxitos en \(n\) repeticiones, \(\widehat p=s/n\) y \(z=1{,}96\), sus extremos son
+\begin{equation}
+ \frac{\widehat p+z^2/(2n)
+ \;\pm\;z\sqrt{\widehat p(1-\widehat p)/n+z^2/(4n^2)}}{1+z^2/n}.
+ \label{eq:wilson}
+\end{equation}
+La interpretación binomial supone repeticiones comparables e independientes. Aquí las semillas generan claves y datos seudoaleatorios; el intervalo se usa bajo esa aproximación, sin convertirla en una garantía sobre todos los cifradores o todas las claves.
+
+Treinta recuperaciones clásicas correctas de treinta producen un intervalo aproximado \([0{,}8865,1]\), no una certeza de éxito universal. La inclusión del candidato correcto en el conjunto marcado para el umbral fijo de 1000 pares es 29/30, con intervalo \([0{,}8333,0{,}9941]\). Sin embargo, esa inclusión no mide la probabilidad final de recuperación: dos de las claves incluidas comparten el marcado con un candidato incorrecto. Por eso se informa también de \(M\) y de \(P_{k^*}\).
+
+No se aplica un único intervalo binomial a todas las medidas del umbral fijo de 1000 pares, porque las probabilidades condicionadas difieren entre claves. El registro conserva el histograma de cada circuito para permitir un análisis por clave. Para comparar variantes del ataque, la variación entre claves es más informativa que una barra de error muy estrecha obtenida acumulando únicamente disparos de los mismos circuitos.
+
+\section{Comprobación exhaustiva del diferencial para claves fijas}
+\label{sec:enumeracion}
+
+La diferencia entre una característica y un diferencial puede contrastarse sin error de muestreo en un bloque de 16 bits. Se enumeraron los 65\,536 textos claros para tres claves, generadas con las semillas 1, 7 y 19. Para cada texto \(P\) se forma \(P'=P\oplus\texttt{0B00}\), se cifra el par y se registran las diferencias después de cada una de las tres primeras rondas.
+
+\subsection{Trayectoria interna y diferencia final}
+
+Se distinguen dos eventos. El de la característica exige que las diferencias después de las permutaciones sean, por orden, \texttt{0040}, \texttt{0220} y \texttt{0606}. El del diferencial exige únicamente la última condición. Por construcción, todo par de la característica pertenece al diferencial, mientras que el segundo conjunto puede contener otras trayectorias. La enumeración conserva ambos recuentos, además del número de pares que supera el filtro aplicado sobre los textos cifrados.
+
+\input{resultados/enumeracion-exacta}
+
+La semilla 1 produce 1728 pares de la característica, exactamente \(65\,536\cdot27/1024\), y 1736 del diferencial. Las semillas 7 y 19 producen 1776 pares de la característica, con 1800 y 1784 del diferencial. La inclusión entre eventos se cumple en las tres claves, y los valores del diferencial son estrictamente mayores. Esto confirma que el recuento de diferencias finales no puede usarse como medición directa de la trayectoria interna.
+
+El producto de probabilidades de transición corresponde al promedio bajo las condiciones del modelo de Markov. La igualdad para una de las claves enumeradas no convierte ese promedio en una identidad para cada clave. Las otras dos muestran una variación de la característica de aproximadamente un 2,8\% respecto del producto. Tres claves no permiten caracterizar toda la distribución sobre subclaves; sirven para comprobar el significado de las magnitudes y proporcionar ejemplos exactos que acompañan al análisis.
+
+Cada par no ordenado aparece dos veces, una como \((P,P')\) y otra como \((P',P)\). Se conservan las dos orientaciones porque el dominio enumerado son todos los textos \(P\). Los recuentos son pares y las probabilidades no cambian si se divide tanto el numerador como el denominador entre dos. No se atribuye a las 65\,536 entradas una independencia estadística que no tienen: se trata de un censo finito para una clave fijada.
+
+\subsection{Filtrado incorrecto y aproximación uniforme}
+
+Las tasas condicionadas exactas de pares incorrectos se sitúan entre 0,0047962 y 0,0052404. Todas superan la aproximación uniforme \(9/16\,384\approx0{,}0005493\). Esta discrepancia persiste al enumerar el dominio completo, por lo que no se explica únicamente por la fluctuación de las muestras de 1000 o 5000 pares.
+
+La conclusión se limita al modelo uniforme utilizado para estimar el filtro. No constituye por sí sola una refutación del modelo de Markov de la característica. Tampoco demuestra que todos los candidatos incorrectos tengan la misma distribución de votos. El filtro restringe diferencias de salida y la puntuación depende además de la posición concreta de los valores dentro de la S-box inversa. Estas dos operaciones pueden introducir dependencias diferentes.
+
+La enumeración permite separar los efectos de la clave y del muestreo. Fijada una clave, los recuentos exhaustivos son propiedades exactas de la instancia. Una muestra finita fluctúa alrededor de esas propiedades, mientras que cambiar las subclaves modifica el conjunto de trayectorias y las diferencias. Mezclar ambos niveles en una única frecuencia puede ocultar de dónde procede una desviación. Por eso la campaña de semillas y los tres censos se presentan como comprobaciones complementarias.
+
+\section{Seguimiento de los datos hasta la puntuación}
+\label{sec:ejemplo-trazable}
+
+Un ejemplo concreto permite comprobar la correspondencia entre la especificación del cifrador, el orden de los fragmentos y la codificación de los qubits. Se utiliza la semilla 7 y la muestra original de 5000 pares. La última subclave es \texttt{A6A3}; la variante reducida recupera su fragmento menos significativo, \texttt{3}. La Tabla~\ref{tab:ejemplo-pares} conserva los cuatro primeros pares que superan el filtro.
+
+\input{resultados/ejemplo-pares}
+
+Para el primer par, el fragmento menos significativo de los cifrados es \texttt{C} y \texttt{2}. Con el candidato \texttt{3}, el descifrado parcial produce
+\begin{align}
+ S^{-1}(\texttt{C}\oplus\texttt{3})&=S^{-1}(\texttt{F})=\texttt{5},\\
+ S^{-1}(\texttt{2}\oplus\texttt{3})&=S^{-1}(\texttt{1})=\texttt{3},\\
+ \texttt{5}\oplus\texttt{3}&=\texttt{6}.
+\end{align}
+El indicador vale uno. El mismo par también vota por \texttt{D}, de modo que una observación compatible no identifica por sí sola la clave. Al añadir el segundo par, \texttt{3} alcanza dos votos y \texttt{D} conserva uno; con cuatro pares la separación aumenta. El comportamiento coincide con el número de soluciones de los circuitos completos de la Tabla~\ref{tab:qiskit-fase}.
+
+\input{resultados/ejemplo-puntuaciones}
+
+La última columna muestra que los 5000 pares originales producen 150 votos al candidato correcto y un máximo incorrecto de 77, correspondiente a \texttt{6}. Los candidatos incorrectos no reciben todos la misma puntuación: algunos quedan a cero y otros acumulan decenas de votos. Esta asimetría explica por qué la relación señal/ruido idealizada no sustituye el examen de la distribución completa ni del máximo incorrecto.
+
+En el circuito, las constantes de los cifrados se suman por XOR al registro del candidato antes de aplicar la S-box inversa. La puntuación no se almacena en una tabla cuántica externa: cada par aporta un indicador que incrementa el contador. Tras comparar con el umbral, se invierte el cálculo y el candidato conserva únicamente la fase. El seguimiento del ejemplo ayuda a detectar errores de orden de bits que pueden producir puntuaciones plausibles para un fragmento distinto del que se pretende atacar.
+
+\section{Escalado y límites de la simulación}
+\label{sec:escalado-simulacion}
+
+El número de qubits crece lentamente con la cantidad de pares porque el contador necesita \(m=\lceil\log_2(N'+1)\rceil\) bits. Sin embargo, una simulación densa de vector de estado depende exponencialmente del total de qubits, incluidos los auxiliares. Para complejos de 128 bits, la memoria mínima de un único vector es
+\begin{equation}
+ \mathcal{M}(q)=16\cdot2^q\ \text{bytes}.
+ \label{eq:memoria-simulacion}
+\end{equation}
+Esta expresión no incluye copias intermedias de las operaciones, el circuito, el intérprete ni los datos clásicos. Se usa como límite inferior de memoria, no como una previsión del consumo total de una ejecución.
+
+\input{resultados/escalado-qiskit}
+
+El salto de cuatro a ocho pares añade un qubit y duplica la memoria mínima de 8 a 16 MiB. Con 32 pares se requieren 24 qubits y al menos 256 MiB; con 161 pares, 28 qubits y 4 GiB. La configuración de 8 bits y 40 qubits del análisis teórico requeriría 16 TiB para un único vector denso. La generación del circuito y el recuento de puertas siguen siendo posibles sin asignar ese vector.
+
+El tiempo de simulación también aumenta con el número de operaciones aplicadas sobre el vector. Las tres pruebas completas tardaron respectivamente \input{resultados/tiempos-qiskit} segundos en el entorno registrado, incluyendo preparación de las comprobaciones y transpilación. Estos tiempos sirven para dimensionar la reproducción del experimento; no comparan una máquina cuántica con un ataque clásico ni representan una propiedad universal de Qiskit. Cambiar el equipo, las versiones o las opciones del simulador puede modificarlos.
+
+\subsection{Crecimiento del circuito secuencial}
+
+La Tabla~\ref{tab:escalado-qiskit} usa umbrales proporcionales al número de pares y los textos cifrados reales de la semilla 7. Los incrementos del contador cambian al aumentar \(m\), de modo que la curva de Toffoli no tiene una única pendiente constante para todos los tamaños. Para un \(m\) fijo, cada par añade el mismo bloque reversible; al cruzar una potencia de dos, el contador incorpora otra etapa de acarreo y puede requerir más auxiliares de descomposición.
+
+Por ejemplo, con 32 pares y umbral 16 se obtienen 8897 Toffoli, mientras que la configuración de referencia con umbral 20 usa 8902. La diferencia procede del comparador, no de un cambio en la definición de la puntuación. Para 161 pares y umbral 80 se obtienen 52\,492 Toffoli, frente a 52\,499 con umbral 100. Es necesario conservar el umbral junto al recuento; informar únicamente de \(N'\) y del tamaño de la subclave no identifica por completo el circuito medido.
+
+Los recuentos de puertas \(X\) y las profundidades exactas también dependen de las constantes cargadas. Por este motivo los datos de escalado no reemplazan las cotas anteriores: añaden una realización concreta. Las cotas permiten presupuestar antes de conocer los textos, mientras que la generación del circuito permite medir la realización una vez disponibles los pares. Ambas cantidades tienen utilidad, siempre que se distingan.
+
+\subsection{Ahorro de consultas y coste acumulado}
+
+El ahorro de Grover se refiere a las llamadas al predicado. En el oráculo secuencial, cada una incluye el cálculo de todas las puntuaciones en superposición y su descomputación. Aumentar \(N'\) mejora a menudo la separación estadística, pero también encarece cada llamada. La calibración independiente muestra un beneficio de usar 5000 pares frente a 1000; la tabla de recursos muestra el coste de procesar los pares adicionales. La selección del tamaño de muestra debe considerar ambos efectos.
+
+Un criterio útil para otra instancia sería minimizar el coste esperado de obtener una subclave correcta con una regla de parada explícita. Ese coste incluiría la generación de pares, la calibración amortizada, la compilación de constantes, las llamadas al oráculo, las difusiones y las repeticiones de medida. Aquí se miden varios de esos componentes, pero no se les asigna una unidad física común. Por tanto, la observación de una probabilidad más alta no se presenta como demostración de una reducción del coste total.
+
+La búsqueda de máximo evita fijar de antemano un umbral externo, pero introduce decisiones adaptativas y una gestión de soluciones desconocidas. El Trabajo conserva Dürr--Høyer como referencia analítica y no atribuye a ese algoritmo las medidas realizadas con Grover. La comparación experimental de ambos necesitaría un programa adicional, un presupuesto de consultas y un tratamiento común de empates y verificaciones.
+
+\section{Interpretación conjunta de las comprobaciones}
+\label{sec:interpretacion-conjunta}
+
+Las comprobaciones cubren tres niveles. La enumeración y el conteo clásico verifican qué puntuación corresponde a cada candidato. El circuito completo en Qiskit verifica que la puntuación puede usarse para marcar la fase y limpiar los auxiliares. Las campañas sobre cuatro qubits verifican la búsqueda y permiten examinar la calibración en claves nuevas. Ninguna de estas pruebas se utiliza como sustituto de las otras.
+
+La calibración independiente modifica la interpretación de los resultados diagnósticos. Con 1000 pares, la recuperación clásica sigue siendo correcta en las treinta claves nuevas, pero el umbral fijo pierde separación en tres. El problema no está en el algoritmo de amplificación, que reproduce su fórmula, sino en la información que recibe el oráculo. Con 5000 pares no se observa esa pérdida en la prueba realizada. El resultado es favorable a ese tamaño en esta muestra, con una incertidumbre entre claves que treinta repeticiones no eliminan.
+
+La comprobación exhaustiva refuerza la necesidad de distinguir la característica del diferencial y de condicionar correctamente la tasa de filtrado. Las diferencias respecto del modelo uniforme no desaparecen al aumentar la muestra hasta cubrir todos los textos de una clave. Aun así, esos censos no justifican extrapolar una tasa única a todos los calendarios de subclaves ni a un cifrador de tamaño real.
+
+La contribución experimental consiste en proporcionar un recorrido comprobable desde los pares cifrados hasta la fase del circuito y la distribución de medidas. El registro conserva las puntuaciones, los umbrales, los histogramas y los recuentos de puertas. Los resultados permiten localizar las limitaciones de una implementación concreta sin convertir una reducción de consultas en una afirmación general de ventaja cuántica.

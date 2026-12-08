@@ -1,0 +1,17 @@
+\begin{table}[!htbp]
+\caption[Amplificación con el oráculo reversible completo]{Amplificación con el oráculo reversible completo}
+\label{tab:qiskit-fase}
+\centering
+\begin{tabularx}{\linewidth}{@{}c C C R R@{}}
+\toprule
+{\bfseries \(N\prime\)} & {\bfseries \(M\)} & {\bfseries \(t\)} & {\bfseries \(P_{\rm marcado}\)} & {\bfseries Memoria (MiB)} \\
+\midrule
+1 & 2 & 2 & 0,945312500 & 2 \\
+\addlinespace[3pt]
+2 & 1 & 3 & 0,961318970 & 4 \\
+\addlinespace[3pt]
+4 & 1 & 3 & 0,961318970 & 8 \\
+\bottomrule
+\end{tabularx}
+\floatnote{El error máximo de amplitud después de una llamada es \(5{,}56\cdot10^{-17}\). La probabilidad de auxiliares limpios difiere de uno en menos de \(8\cdot10^{-15}\). La memoria corresponde a un único vector de complejos de 128 bits. Fuente: elaboración propia, a partir de \texttt{resultados/qiskit.json}.}
+\end{table}

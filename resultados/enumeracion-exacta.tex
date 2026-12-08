@@ -1,0 +1,17 @@
+\begin{table}[!htbp]
+\caption[Enumeración de los 65 536 textos claros por clave]{Enumeración de los 65 536 textos claros por clave}
+\label{tab:enumeracion-exacta}
+\centering
+\begin{tabularx}{\linewidth}{@{}c R R R R@{}}
+\toprule
+{\bfseries Semilla} & {\bfseries Característica} & {\bfseries Diferencial} & {\bfseries Superan filtro} & {\bfseries \(\beta\) exacta} \\
+\midrule
+1 & 1\,728 & 1\,736 & 2\,042 & 0,0047962 \\
+\addlinespace[3pt]
+7 & 1\,776 & 1\,800 & 2\,134 & 0,0052404 \\
+\addlinespace[3pt]
+19 & 1\,776 & 1\,784 & 2\,100 & 0,0049567 \\
+\bottomrule
+\end{tabularx}
+\floatnote{Cada par aparece con sus dos orientaciones. Las probabilidades se obtienen dividiendo los recuentos por 65\,536; la tasa de la última columna se condiciona a que el par sea incorrecto. Fuente: elaboración propia, a partir de \texttt{resultados/qiskit.json}.}
+\end{table}

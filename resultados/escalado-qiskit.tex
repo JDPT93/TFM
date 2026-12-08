@@ -1,0 +1,27 @@
+\begin{table}[!htbp]
+\caption[Escalado del oráculo y memoria del vector de estado]{Escalado del oráculo y memoria del vector de estado}
+\label{tab:escalado-qiskit}
+\centering
+\begin{tabularx}{\linewidth}{@{}c C R R R@{}}
+\toprule
+{\bfseries \(N\prime\)} & {\bfseries \(q\)} & {\bfseries Toffoli} & {\bfseries Profundidad} & {\bfseries Memoria (MiB)} \\
+\midrule
+1 & 17 & 228 & 280 & 2 \\
+\addlinespace[3pt]
+2 & 18 & 461 & 572 & 4 \\
+\addlinespace[3pt]
+4 & 19 & 945 & 1\,144 & 8 \\
+\addlinespace[3pt]
+8 & 20 & 1\,969 & 2\,388 & 16 \\
+\addlinespace[3pt]
+16 & 22 & 4\,161 & 4\,984 & 64 \\
+\addlinespace[3pt]
+32 & 24 & 8\,897 & 10\,524 & 256 \\
+\addlinespace[3pt]
+64 & 26 & 19\,201 & 22\,504 & 1\,024 \\
+\addlinespace[3pt]
+161 & 28 & 52\,492 & 60\,816 & 4\,096 \\
+\bottomrule
+\end{tabularx}
+\floatnote{Pares de la semilla 7, \(\theta=\max(1,\lfloor N\prime/2\rfloor)\). Solo se generan los circuitos de las filas grandes; su vector completo no se simula. La memoria no incluye copias temporales ni el circuito. Fuente: elaboración propia, a partir de \texttt{resultados/qiskit.json}.}
+\end{table}

@@ -1,54 +1,20 @@
 \chapter{Objetivos}
 \label{chap:objetivos}
 
-Este capítulo concreta los objetivos que se derivan de la pregunta de investigación de la Sección~\ref{sec:problema} y de las carencias identificadas en la Sección~\ref{sec:critica}. Los objetivos se formulan de manera que cada uno de ellos produzca un resultado verificable y pueda evaluarse de forma independiente al final del Trabajo.
+La pregunta planteada en la introducción exige conocer cuánto cuesta puntuar los candidatos y cómo cambia ese coste cuando el cálculo debe ser reversible. Los objetivos del Trabajo se centran en esta comparación para una instancia de ataque diferencial de última ronda.
 
-\section{Objetivo general}
+\section{Objetivos generales}
 
-Determinar, para una instancia concreta de ataque diferencial de última ronda, el coste total de recuperar la subclave mediante una búsqueda cuántica de máximo, contabilizando la evaluación reversible de la función de puntuación y el acceso a los datos, y compararlo con el ataque clásico optimizado y con la búsqueda cuántica exhaustiva de la clave.
-
-El objetivo general integra tres dimensiones que la literatura suele tratar por separado. La primera es la corrección del ataque: la subclave recuperada debe coincidir con la utilizada en la generación de los pares. La segunda es la eficiencia: el coste debe expresarse en una unidad homogénea que permita comparar evaluaciones clásicas, evaluaciones reversibles y consultas a la tabla de puntuaciones. La tercera es la trazabilidad: cada magnitud debe poder recalcularse a partir de la instancia y de los parámetros del algoritmo, sin depender de valores tomados de la literatura.
+Evaluar si la búsqueda cuántica reduce el coste de recuperar una subclave, teniendo en cuenta el acceso a los datos y la evaluación reversible de las puntuaciones, y comparar sus recursos con los del ataque clásico optimizado.
 
 \section{Objetivos específicos}
 
-Los objetivos específicos descomponen el objetivo general en tareas observables y productos verificables. Su cumplimiento se comprobará mediante los indicadores de la Tabla~\ref{tab:objetivos}.
+Para abordar esta comparación se plantean los siguientes objetivos:
 
-\begin{enumerate}[label=\textbf{OE\arabic*.},leftmargin=2.2em]
- \item \textbf{Fijar una instancia criptográfica reproducible.} Se elige el cifrador, la característica diferencial, los bits de subclave atacados y el filtro, y se calculan de forma exacta la probabilidad diferencial, la tasa de filtrado y la relación señal/ruido. La instancia debe ser lo bastante pequeña para permitir la verificación manual y lo bastante rica para que el ataque tenga estructura diferencial real.
- \item \textbf{Definir el modelo de adversario y el modelo de acceso a los datos.} Se declaran los supuestos sobre las consultas al cifrador, la disponibilidad de los pares, el coste de la memoria cuántica y el nivel de ruido. La comparación de costes solo es válida dentro de un modelo explícito; por ello, el objetivo incluye justificar la elección de Q1 con datos cableados y describir las alternativas Q1 con QRAM y Q2.
- \item \textbf{Diseñar un oráculo cuántico reversible para la función de puntuación.} El oráculo debe evaluar \(A(k)\), compararla con un umbral y devolver todos los registros auxiliares a su estado inicial. El objetivo incluye la descripción de los registros, el algoritmo de cálculo y descomputación, y la estimación del número de qubits lógicos y de operaciones.
- \item \textbf{Construir un modelo de costes homogéneo.} Se comparan el ataque clásico con filtrado y contadores, la búsqueda de Dürr--Høyer, la búsqueda de Grover con umbral y la búsqueda de Grover sobre la clave completa. El modelo debe separar el coste común de generación y filtrado de los pares del coste específico de cada estrategia de búsqueda.
- \item \textbf{Implementar y simular una versión reducida del ataque.} Se implementa el cifrador y el ataque clásico, se construye el circuito cuántico para la versión de 4 bits y se ejecuta en un simulador de vector de estado. El objetivo incluye medir la distribución de puntuaciones, la tasa de recuperación, el recuento de puertas Toffoli y CNOT y la profundidad del circuito, y contrastar las medidas con las predicciones analíticas.
+\begin{enumerate}
+ \item Especificar el cifrador, la característica diferencial, los bits de subclave atacados y el filtro de pares. Calcular la DDT y la probabilidad de la característica, y señalar los supuestos utilizados para estimar el filtrado y el ruido.
+ \item Definir el modelo de adversario y el acceso a los datos. Justificar la elección de Q1 con datos cableados y examinar qué cambiaría con QRAM o con consultas al cifrador en superposición.
+ \item Construir un oráculo reversible que calcule la puntuación, la compare con un umbral y devuelva los registros auxiliares a su estado inicial. Contabilizar los qubits y las puertas que requiere.
+ \item Comparar el ataque clásico con filtrado y tabla invertida, la búsqueda de Dürr--Høyer y Grover con umbral, distinguiendo el coste de obtener los pares del coste de buscar la subclave y manteniendo explícitas las unidades empleadas.
+ \item Implementar el ataque clásico, simular Grover sobre los candidatos y verificar el oráculo en instancias pequeñas. Contrastar las puntuaciones, las tasas de recuperación y los recursos con las predicciones del análisis.
 \end{enumerate}
-
-Los objetivos específicos están ordenados de forma que cada uno depende del anterior. OE1 y OE2 fijan el marco; OE3 y OE4 construyen el modelo; OE5 lo valida experimentalmente. Esta dependencia no impide que algunos productos se elaboren en paralelo, pero sí determina el orden en que se presentan en la memoria.
-
-\section{Indicadores de cumplimiento}
-
-La Tabla~\ref{tab:objetivos} asocia a cada objetivo un indicador verificable, el producto que lo materializa y el capítulo en el que se presenta. Los indicadores se han elegido para que puedan comprobarse sin ambigüedad: valores numéricos exactos, tablas de resultados, recuentos de puertas y comparaciones entre predicción y medida.
-
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{p{0.08\textwidth} p{0.42\textwidth} p{0.25\textwidth} p{0.12\textwidth}}
-\hline\hline
-Objetivo & Indicador de cumplimiento & Producto verificable & Capítulo \\
-\hline
-OE1 & Valores exactos de \(p\), \(\beta\), \(\alpha\) y \(S/N\), comprobables a mano a partir de la DDT & Tabla de la característica y tabla de magnitudes estadísticas & \ref{chap:desarrollo} \\
-OE2 & Modelo declarado y justificado; supuestos enumerados y comparados & Sección de modelo de adversario y tabla de modelos & \ref{chap:desarrollo} \\
-OE3 & Descripción de registros, algoritmo del oráculo y recuento de qubits y puertas & Algoritmo del oráculo y tabla de recursos & \ref{chap:desarrollo}, \ref{chap:evaluacion} \\
-OE4 & Tabla de costes con expresiones y valores numéricos para la instancia & Tabla comparativa de estrategias & \ref{chap:desarrollo} \\
-OE5 & Tasa de recuperación empírica, distribución de puntuaciones y recursos del circuito obtenidos por simulación & Tablas y figuras de la evaluación experimental & \ref{chap:evaluacion} \\
-\hline
-\end{tabular}
-\caption[Indicadores de los objetivos específicos]{Indicadores de cumplimiento de los objetivos específicos, producto verificable y capítulo en el que se presenta. Fuente: elaboración propia.}
-\label{tab:objetivos}
-\end{table}
-
-El criterio de éxito global se fija en dos condiciones. La primera es que el ataque clásico recupere la subclave correcta en todas las repeticiones de la simulación para la instancia reducida. La segunda es que el modelo de costes permita decidir, con los valores medidos, si la búsqueda cuántica de máximo reduce el coste total respecto del ataque clásico optimizado. El cumplimiento de ambas condiciones no exige que la respuesta sea afirmativa; un resultado negativo, si está bien fundamentado, satisface igualmente el objetivo general, porque responde a la pregunta de investigación.
-
-\section{Alcance y delimitación}
-
-El alcance del Trabajo se limita a la recuperación de una subclave parcial de la última ronda de una SPN de 16 bits. No se aborda la recuperación de la clave completa ni la extensión a cifradores reales, aunque las expresiones de coste se formulan en función de parámetros genéricos para que puedan reinstanciarse. Tampoco se consideran el ruido, la corrección de errores ni las restricciones de conectividad de un hardware concreto; el modelo es el de un ordenador cuántico ideal en el que el coste se mide en puertas lógicas.
-
-La delimitación anterior es coherente con el objetivo general. Un análisis que incorporase corrección de errores requeriría un modelo de hardware y un esquema de codificación que introducirían parámetros adicionales y dificultarían la comparación con la literatura. El Trabajo proporciona, en cambio, una base lógica y verificable sobre la que esos análisis pueden construirse en el trabajo futuro.

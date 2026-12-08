@@ -1,0 +1,19 @@
+\begin{table}[!htbp]
+\caption[Búsqueda de cuatro qubits en las muestras de prueba]{Búsqueda de cuatro qubits en las muestras de prueba}
+\label{tab:qiskit-validacion}
+\centering
+\begin{tabularx}{\linewidth}{@{}c L C C C C@{}}
+\toprule
+{\bfseries \(N\)} & {\bfseries Umbral} & {\bfseries Casos con \(M=0,1,2\)} & {\bfseries Correcto\par marcado} & {\bfseries \(\overline P_{k^*}\)} & {\bfseries Frecuencia\par medida} \\
+\midrule
+1000 & Fijo & \(1;\,27;\,2\) & 29 & 0,878273 & 0,878097 \\
+\addlinespace[3pt]
+1000 & Diagnóstico & \(0;\,30;\,0\) & 30 & 0,961319 & 0,960897 \\
+\addlinespace[3pt]
+5000 & Fijo & \(0;\,30;\,0\) & 30 & 0,961319 & 0,961528 \\
+\addlinespace[3pt]
+5000 & Diagnóstico & \(0;\,30;\,0\) & 30 & 0,961319 & 0,961796 \\
+\bottomrule
+\end{tabularx}
+\floatnote{Treinta claves por fila, tres iteraciones y 8192 medidas por clave. El umbral diagnóstico usa la clave conocida de cada prueba y solo sirve de control. El fijo utiliza exclusivamente la calibración previa. Fuente: elaboración propia, a partir de \texttt{resultados/qiskit.json}.}
+\end{table}

@@ -7,11 +7,55 @@
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage{array}
+\usepackage{tabularx}
+\usepackage{ragged2e}
 \usepackage{enumitem}
 \usepackage{listings}
 \usepackage{caption}
+\usepackage{setspace}
+\usepackage{needspace}
+\usepackage[section]{placeins}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+
+% Dejar que tablas y figuras aprovechen el espacio disponible de cada página.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\setlength{\floatsep}{12pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{14pt plus 2pt minus 3pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
+\newcommand{\tablelayout}{%
+  \normalsize\setstretch{1.05}%
+  \renewcommand{\arraystretch}{1.18}%
+  \setlength{\tabcolsep}{5pt}%
+}
+\AtBeginEnvironment{table}{\tablelayout}
+\AtBeginEnvironment{algorithm}{\setstretch{1.1}}
+% Numeración y título superiores; notas y fuentes inferiores (APA 7).
+\captionsetup{font={normalsize,stretch=1.1},labelfont=bf,textfont=it,
+  labelsep=newline,justification=raggedright,singlelinecheck=false,skip=6pt}
+\captionsetup[table]{position=top}
+\captionsetup[figure]{position=top}
+\captionsetup[algorithm]{textfont=normalfont,labelsep=colon}
+\captionsetup[lstlisting]{font=small,textfont=normalfont,labelsep=colon}
+\newcommand{\floatnote}[1]{\par\vspace{4pt}{\small\setstretch{1.1}\RaggedRight\noindent #1\par}}
+\newcolumntype{P}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{C}{>{\Centering\arraybackslash}X}
+\newcolumntype{R}{>{\RaggedLeft\arraybackslash}X}
+\newcommand{\tablehead}[1]{\textbf{#1}}
+
+% Reservar anchura suficiente para apartados como 6.11.10 en el índice.
+\makeatletter
+\renewcommand*{\l@subsection}{\@dottedtocline{2}{3.8em}{4.6em}}
+\makeatother
 
 \hypersetup{
 	colorlinks   = true,
@@ -43,10 +87,10 @@
 }
 
 \subject{Trabajo Fin de Estudios}
-\title{Recuperación cuántica de subclaves mediante criptoanálisis diferencial}
+\title{Recuperación cuántica de subclaves mediante \mbox{criptoanálisis} diferencial}
 \author{José Daniel Pérez Torres, Enrique Prada Vázquez}
 \profesor{Miguel Ángel Sánchez Martínez}
-\date{Noviembre de 2026}
+\date{8 de diciembre de 2026}
 
 \begin{document}
 \renewcommand{\listfigurename}{Índice de figuras}
@@ -54,7 +98,7 @@
 \renewcommand{\contentsname}{Índice de contenidos}
 \renewcommand{\figurename}{Figura}
 \renewcommand{\tablename}{Tabla}
-\renewcommand{\bibname}{Referencias}
+\renewcommand{\lstlistingname}{Listado}
 
 \maketitle
 

@@ -25,12 +25,10 @@
 \usepackage{titlesec}
 
 %imagenes
-\usepackage[dvips]{epsfig}
 \usepackage{graphicx}
-\usepackage{color}
+\usepackage[table]{xcolor}
 
-%colores en tablas
-\usepackage{colortbl}
+% Los colores de tablas se cargan con xcolor para evitar redefiniciones.
 
 %bibliografía
 \usepackage[hyphens]{url}
@@ -42,7 +40,7 @@
 \pagestyle{fancy}
 \fancyhfoffset{20pt}
 \renewcommand{\headrulewidth}{0.0pt}
-\setlength{\headheight}{26pt}% 
+\setlength{\headheight}{14pt}
 
 \renewcommand{\maketitle}{\creaportada}
 
@@ -133,7 +131,7 @@
 { \huge {\bf Escuela Superior de Ingeniería y Tecnología}} \\ \vspace{0.1cm}
 { \Large {\bf Máster en Computación Cuántica}}\\ \vspace{1cm}
 { \Large {\bf \@subject}}\\ \vspace{1cm}
-{\Huge {\bf {\color{azulunir}{\thetitle} }  }  }
+{\setstretch{1}\Huge\bfseries\color{azulunir}\RaggedRight\thetitle\par}
 \end{tabular}
 }
 \vfill
@@ -142,7 +140,7 @@
 \flushleft{
 {\bf Trabajo Fin de Estudios del Máster en Computación Cuántica}\\  \vspace{0.3cm}
 {\bf presentado por:} \theauthor\\  \vspace{0.3cm}
-{\bf Tutor:} \@profesor 
+{\bf Profesor:} \@profesor
 }
 \vspace{3cm}
 
@@ -161,7 +159,8 @@
 %---------------------------
 \lhead{}
 %%\rhead{\theauthor\\\@titulacion}
-\rhead{\theauthor\\}
+% Una sola línea conserva la altura original sin añadir una línea vacía.
+\rhead{\theauthor}
 %\lfoot{\thetitle}
 \rfoot{\thepage}
 \cfoot[]{}
