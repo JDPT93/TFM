@@ -720,14 +720,18 @@ Las semillas 1--30 se usan en la calibración y 1001--1030 en la prueba. Cada gr
 \section{Instrucciones de reproducción}
 \label{app:reproduccion}
 
-El entorno se instala desde la raíz del repositorio. Las salidas están incorporadas en los cuadernos y pueden consultarse sin repetir los experimentos.
+Los cuadernos están configurados para Python~3.11.15. Las salidas incorporadas y los registros conservados se obtuvieron con Python~3.9.6, NumPy~2.0.2 y Qiskit~2.2.3, y pueden consultarse sin repetir los experimentos. Para ejecutarlos con Python~3.11, se crea un entorno desde la raíz del repositorio y se instalan las versiones fijadas en \path{notebooks/requirements.txt}. El kernel se registra dentro de ese entorno para seleccionarlo de forma explícita.
 
 \Needspace{6\baselineskip}
 \begin{lstlisting}[frame=none,captionpos=t,language=bash,caption={Instalación del entorno de ejecución. Fuente: elaboración propia.},label={lst:entorno}]
-python3 -m pip install -r notebooks/requirements.txt
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r notebooks/requirements.txt
+python -m ipykernel install --sys-prefix --name tfm-py311 \
+    --display-name "Python 3.11 (TFM)"
 \end{lstlisting}
 
-Cada archivo se ejecuta con un kernel Python nuevo y las celdas en orden. El siguiente procedimiento conserva las salidas y valida los cuadernos. Los registros se generan bajo \path{notebooks/generated/}.
+En Jupyter se selecciona el kernel \texttt{Python 3.11 (TFM)} y se ejecutan las celdas en orden. Para ejecutar los cuatro archivos sin interfaz, se usa el siguiente código con el entorno anterior activo y un kernel nuevo para cada cuaderno. El procedimiento guarda las salidas y valida la estructura de los archivos. Los registros se generan bajo \path{notebooks/generated/}; el manifiesto recoge las versiones de la nueva ejecución y los tiempos se vuelven a medir.
 
 \begingroup
 \setstretch{1.15}
@@ -741,7 +745,7 @@ root = Path.cwd()
 for path in sorted((root / 'notebooks').glob('*.ipynb')):
     notebook = nbformat.read(path, as_version=4)
     NotebookClient(
-        notebook, timeout=600, kernel_name='python3',
+        notebook, timeout=600, kernel_name='tfm-py311',
         resources={'metadata': {'path': str(path.parent)}}
     ).execute()
     nbformat.validate(notebook)

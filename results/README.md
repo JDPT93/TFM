@@ -1,5 +1,7 @@
 # Registros experimentales
 
+Los registros corresponden a la ejecución de referencia con Python 3.9.6, NumPy 2.0.2 y Qiskit 2.2.3. Los cuadernos están configurados para Python 3.11.15, pero sus salidas guardadas todavía proceden de la ejecución anterior. Al repetir la campaña, el manifiesto y los tiempos se generan con el entorno utilizado.
+
 Esta carpeta conserva los resultados utilizados en la memoria:
 
 - `qiskit.json`: versiones, semillas, huellas de las constantes y funciones ejecutadas, puntuaciones, umbrales, 120 búsquedas, tres simulaciones del oráculo completo y tres enumeraciones exactas.
