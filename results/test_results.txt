@@ -1,0 +1,19 @@
+test_ddt_in_appendix (test_differential_attack.AttackTests) ... ok
+test_grover_formula (test_differential_attack.AttackTests) ... ok
+test_inverse_sbox_and_permutation (test_differential_attack.AttackTests) ... ok
+test_inverted_votes_and_correct_pair_semantics (test_differential_attack.AttackTests) ... ok
+test_summary_rejects_invalid_configuration (test_differential_attack.AttackTests) ... ok
+test_comparator_exhaustively (test_differential_attack.OracleTests) ... ok
+test_controlled_increment_exhaustively (test_differential_attack.OracleTests) ... ok
+test_counter_rejects_overflow (test_differential_attack.OracleTests) ... ok
+test_inverse_sbox_gate_sequence (test_differential_attack.OracleTests) ... ok
+test_qiskit_phase_and_uncomputation (test_differential_attack.OracleTests) ... ok
+test_score_and_clean_oracle_for_every_candidate (test_differential_attack.OracleTests) ... ok
+test_accelerated_trial_preserves_seed_and_prefix (test_experiments.CampaignTests) ... ok
+test_marked_and_unmarked_target_probability (test_experiments.CampaignTests) ... ok
+test_vectorized_cipher_against_reference (test_experiments.CampaignTests) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 2.307s
+
+OK

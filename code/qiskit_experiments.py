@@ -18,8 +18,8 @@ from qiskit import QuantumCircuit, transpile
 from qiskit.circuit.library import DiagonalGate
 from qiskit.quantum_info import Statevector
 
-import ataque_diferencial as attack
-from oraculo import build_oracle
+import differential_attack as attack
+from reversible_oracle import build_oracle
 
 
 def cipher_arrays(keys):
@@ -190,8 +190,8 @@ def run(output):
                 shots=8192, training={}, testing={}, full_oracle=[], exhaustive=[])
     def save():
         result['source_sha256']={str(p.relative_to(Path(__file__).resolve().parents[1])):hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in [Path(__file__),Path(__file__).with_name('oraculo.py'),
-                      Path(__file__).with_name('ataque_diferencial.py')]}
+            for p in [Path(__file__),Path(__file__).with_name('reversible_oracle.py'),
+                      Path(__file__).with_name('differential_attack.py')]}
         (output/'qiskit.json').write_text(json.dumps(result,indent=2))
     for group,seeds in [('training',range(1,31)),('testing',range(1001,1031))]:
         for n in (1000,5000):result[group][str(n)]=[]
@@ -235,5 +235,5 @@ def run(output):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('--output',type=Path,default=Path('resultados'))
+    parser.add_argument('--output',type=Path,default=Path('results'))
     run(parser.parse_args().output)

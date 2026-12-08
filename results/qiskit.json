@@ -6502,7 +6502,7 @@
         }
       ],
       "state_bytes": 2097152,
-      "seconds": 1.0402434170000001
+      "seconds": 1.0537079580000002
     },
     {
       "n_filtered": 2,
@@ -6563,7 +6563,7 @@
         }
       ],
       "state_bytes": 4194304,
-      "seconds": 3.3503476249999995
+      "seconds": 3.402562875
     },
     {
       "n_filtered": 4,
@@ -6624,7 +6624,7 @@
         }
       ],
       "state_bytes": 8388608,
-      "seconds": 11.048909083
+      "seconds": 11.186849958
     }
   ],
   "exhaustive": [
@@ -7512,9 +7512,9 @@
     }
   },
   "source_sha256": {
-    "code/experimentos_qiskit.py": "b5ff0c5d8480a8a8c27452112a00770bacf04f3ec48f4e1096a385039d1a3d72",
-    "code/oraculo.py": "e3437e11a4d40c708bd0d08a5c168e81c20a481cc916e89b4e934e087e784518",
-    "code/ataque_diferencial.py": "a820765c2a3cb4c12cbc022351fe5a34ef35c7739522629f1ec27bde79a486e4"
+    "code/qiskit_experiments.py": "703e834530e227401f231409ba4be8e21b38841f05faa4d690659cb9814ec88d",
+    "code/reversible_oracle.py": "061877642669f57c11dc6cb03dcee08c67d298021d0b96bd4c3912ffb83e823a",
+    "code/differential_attack.py": "c47c546dd825be8c46850637487b9f7c4f3598207b5377bf2e575fbb2d1f3444"
   },
   "trace": {
     "seed": 7,

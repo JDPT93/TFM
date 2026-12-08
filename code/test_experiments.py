@@ -4,11 +4,11 @@ import random
 import unittest
 
 try:
-    import experimentos_qiskit as exp
+    import qiskit_experiments as exp
 except ImportError:
     exp = None
 
-import ataque_diferencial as attack
+import differential_attack as attack
 
 
 @unittest.skipIf(exp is None, 'Qiskit and NumPy are required for this campaign')

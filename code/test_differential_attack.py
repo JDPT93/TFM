@@ -4,8 +4,8 @@ import math
 import random
 import unittest
 
-import ataque_diferencial as attack
-from oraculo import (Circuit, apply_inv_sbox, build_oracle, build_score,
+import differential_attack as attack
+from reversible_oracle import (Circuit, apply_inv_sbox, build_oracle, build_score,
                      compare_ge, increment)
 
 

@@ -204,7 +204,7 @@ def sbox_inverse_anf():
 
 
 def sbox_gate_count():
-    from oraculo import Circuit, apply_inv_sbox
+    from reversible_oracle import Circuit, apply_inv_sbox
     circuit = Circuit(9)
     apply_inv_sbox(circuit, list(range(4)), list(range(4, 8)), [8])
     r = circuit.resources()
@@ -212,7 +212,7 @@ def sbox_gate_count():
 
 
 def oracle_resources(n_filtered, m, theta=100, b=4):
-    from oraculo import resource_bound
+    from reversible_oracle import resource_bound
     return resource_bound(n_filtered, m, theta, b=b)
 
 

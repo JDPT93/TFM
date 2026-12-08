@@ -8,29 +8,29 @@ Este anexo reúne el código que materializa los resultados del Trabajo. La Secc
 
 El listado completo del simulador se muestra a continuación. El programa implementa el cifrador de la Tabla~\ref{tab:sbox}, la generación de pares con la diferencia \(\Delta P=\texttt{0B00}\), el filtro de la Ecuación~\ref{eq:filtro}, las funciones de puntuación para \(b=4\) y \(b=8\), la síntesis en puertas de la S-box inversa a partir de su forma algebraica normal (ANF), el recuento de recursos del oráculo y la simulación de amplitudes de la búsqueda de Grover. La semilla de cada repetición se pasa como argumento, de modo que la campaña de 30 semillas es reproducible.
 
-\lstinputlisting[language=Python,caption={Simulador clásico y de la búsqueda cuántica (\texttt{code/ataque\_diferencial.py}). Fuente: elaboración propia.},label={lst:simulador}]{code/ataque_diferencial.py}
+\lstinputlisting[language=Python,caption={Simulador clásico y de la búsqueda cuántica (\texttt{code/differential\_attack.py}). Fuente: elaboración propia.},label={lst:simulador}]{code/differential_attack.py}
 
 Las funciones relevantes para la memoria son las siguientes. \texttt{encrypt} implementa las cuatro rondas de la SPN con la permutación de la Ecuación~\ref{eq:permutacion}. \texttt{passes\_filter} aplica la condición de la Ecuación~\ref{eq:filtro} sobre los fragmentos \(1\) y \(3\) nulos y los fragmentos \(2\) y \(4\) en \(\mathcal{Y}\). \texttt{score\_fragment} y \texttt{score\_pair} calculan la puntuación \(A(k)\) para \(b=4\) y \(b=8\), respectivamente. \texttt{sbox\_gate\_count} obtiene el modelo de puertas de la S-box inversa a partir de su ANF. \texttt{oracle\_resources} compone el coste por par y por llamada. \texttt{grover\_probability} simula la evolución de amplitudes de la búsqueda de Grover para el conjunto de soluciones marcadas.
 
 \section{Oráculo reversible y conversión a Qiskit}
 \label{app:qiskit}
 
-La implementación completa se encuentra en \texttt{code/oraculo.py}. Genera puertas \(X\), CNOT y Toffoli sin depender de bibliotecas externas. La conversión \texttt{to\_qiskit()} produce un circuito Qiskit con la misma secuencia. Los registros de candidatos y resultado se preparan fuera del oráculo, que puede aplicarse repetidamente sin alterar su contrato unitario.
+La implementación completa se encuentra en \path{code/reversible_oracle.py}. Genera puertas \(X\), CNOT y Toffoli sin depender de bibliotecas externas. La conversión \texttt{to\_qiskit()} produce un circuito Qiskit con la misma secuencia. Los registros de candidatos y resultado se preparan fuera del oráculo, que puede aplicarse repetidamente sin alterar su contrato unitario.
 
-\lstinputlisting[language=Python,caption={Implementación del oráculo reversible. Fuente: elaboración propia.},label={lst:qiskit}]{code/oraculo.py}
+\lstinputlisting[language=Python,caption={Implementación del oráculo reversible. Fuente: elaboración propia.},label={lst:qiskit}]{code/reversible_oracle.py}
 
 
 \section{Campaña de validación en Qiskit}
 \label{app:campana-qiskit}
 
-El programa siguiente genera las muestras de calibración y prueba, ejecuta las búsquedas de cuatro qubits y verifica el circuito reversible completo. La generación vectorizada del cifrador se contrasta con la implementación de referencia en las pruebas automáticas. El archivo de resultados conserva las puntuaciones de cada clave, los histogramas de medidas y los recursos de los circuitos; las tablas del Capítulo~\ref{chap:resultados} se exportan desde ese archivo mediante \texttt{code/exportar\_resultados.py}.
+El programa siguiente genera las muestras de calibración y prueba, ejecuta las búsquedas de cuatro qubits y verifica el circuito reversible completo. La generación vectorizada del cifrador se contrasta con la implementación de referencia en las pruebas automáticas. El archivo de resultados conserva las puntuaciones de cada clave, los histogramas de medidas y los recursos de los circuitos; las tablas del Capítulo~\ref{chap:resultados} se exportan desde ese archivo mediante \path{code/export_results.py}.
 
-\lstinputlisting[language=Python,caption={Campaña reproducible de Qiskit y enumeración exhaustiva. Fuente: elaboración propia.},label={lst:campana-qiskit}]{code/experimentos_qiskit.py}
+\lstinputlisting[language=Python,caption={Campaña reproducible de Qiskit y enumeración exhaustiva. Fuente: elaboración propia.},label={lst:campana-qiskit}]{code/qiskit_experiments.py}
 
 \section{Registros conservados}
 \label{app:registros}
 
-El directorio \texttt{resultados} contiene el manifiesto \texttt{qiskit.json}, una tabla CSV por circuito de búsqueda, la salida de la campaña clásica y el registro de las pruebas. Las huellas SHA-256 permiten comprobar la versión de los programas. Los tiempos dependen del equipo; las puntuaciones, umbrales, probabilidades y recuentos se obtienen de los parámetros y semillas registrados.
+El directorio \texttt{results} contiene el manifiesto \texttt{qiskit.json}, una tabla CSV por circuito de búsqueda, la salida de la campaña clásica y el registro de las pruebas. Las huellas SHA-256 permiten comprobar la versión de los programas. Los tiempos dependen del equipo; las puntuaciones, umbrales, probabilidades y recuentos se obtienen de los parámetros y semillas registrados.
 
 Las semillas 1--30 se usan en la calibración y 1001--1030 en la prueba. Cada grupo contiene treinta claves; los tamaños de 1000 y 5000 pares comparten prefijos dentro de cada semilla. El muestreo de medidas utiliza otras semillas deterministas. Esta información permite distinguir una repetición de medida de una nueva instancia criptográfica.
 
@@ -40,10 +40,10 @@ Las semillas 1--30 se usan en la calibración y 1001--1030 en la prueba. Cada gr
 
 Los siguientes comandos se ejecutan desde la raíz del repositorio para instalar las dependencias, repetir las campañas y reconstruir la memoria:
 \begin{lstlisting}[language=bash,caption={Reproducción de resultados y verificaciones. Fuente: elaboración propia.},label={lst:ejecucion}]
-python3 -m pip install -r code/requirements-experimentos.txt
-python3 code/ataque_diferencial.py
-python3 code/experimentos_qiskit.py
-python3 code/exportar_resultados.py
+python3 -m pip install -r code/requirements.txt
+python3 code/differential_attack.py
+python3 code/qiskit_experiments.py
+python3 code/export_results.py
 python3 -m unittest discover -s code -p 'test_*.py' -v
 latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 \end{lstlisting}

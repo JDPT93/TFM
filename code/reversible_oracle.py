@@ -7,7 +7,7 @@ states without allocating a vector with 2**num_qubits entries.
 from collections import Counter
 from dataclasses import dataclass, field
 
-from ataque_diferencial import sbox_inverse_anf
+from differential_attack import sbox_inverse_anf
 
 
 @dataclass
