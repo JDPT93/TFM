@@ -1,49 +1,760 @@
 \chapter{Código de referencia}
 \label{app:codigo}
 
-Este anexo reúne el código que materializa los resultados del Trabajo. La Sección~\ref{app:simulador} reproduce el simulador clásico y de la búsqueda cuántica, escrito únicamente con la biblioteca estándar de Python~3. La Sección~\ref{app:qiskit} incluye el oráculo reversible y su conversión a Qiskit. La Sección~\ref{app:reproduccion} indica cómo reproducir los resultados de la Tabla~\ref{tab:eval-contraste}.
+Este anexo documenta las implementaciones que materializan los resultados del Trabajo. Los cuatro cuadernos de la carpeta \texttt{notebooks} incluyen sus propias definiciones, parámetros y comprobaciones, junto con explicaciones y resultados ejecutados. Cada archivo puede ejecutarse por separado, sin cargar otros cuadernos ni archivos de datos del repositorio. Los listados siguientes recogen el cifrado, el cálculo de puntuaciones, la construcción reversible, la campaña experimental y la exportación de tablas.
 
 \section{Simulador clásico y de la búsqueda}
 \label{app:simulador}
 
-El listado completo del simulador se muestra a continuación. El programa implementa el cifrador de la Tabla~\ref{tab:sbox}, la generación de pares con la diferencia \(\Delta P=\texttt{0B00}\), el filtro de la Ecuación~\ref{eq:filtro}, las funciones de puntuación para \(b=4\) y \(b=8\), la síntesis en puertas de la S-box inversa a partir de su forma algebraica normal (ANF), el recuento de recursos del oráculo y la simulación de amplitudes de la búsqueda de Grover. La semilla de cada repetición se pasa como argumento, de modo que la campaña de 30 semillas es reproducible.
+El cuaderno \path{notebooks/01_differential_attack.ipynb} especifica la S-box y la permutación, calcula la DDT y reproduce el ataque de última ronda para fragmentos de 4 y 8 bits. Incluye la generación de pares con diferencia \(\Delta P=\texttt{0B00}\), el filtro y la puntuación directa y por tabla invertida. La campaña utiliza treinta semillas para cada tamaño de muestra y conserva las puntuaciones y los márgenes de recuperación.
 
-\lstinputlisting[language=Python,caption={Simulador clásico y de la búsqueda cuántica (\texttt{code/differential\_attack.py}). Fuente: elaboración propia.},label={lst:simulador}]{code/differential_attack.py}
+Las funciones del listado definen el cifrador y la referencia clásica. \texttt{encrypt} implementa las cuatro rondas; \texttt{passes\_filter} aplica la condición de la Ecuación~\ref{eq:filtro}; \texttt{score\_fragment} y \texttt{score\_pair} puntúan uno o dos fragmentos activos. \texttt{score\_all\_inverted} acumula únicamente los votos compatibles y \texttt{grover\_probability} comprueba la amplificación ideal sobre el registro de candidatos.
 
-Las funciones relevantes para la memoria son las siguientes. \texttt{encrypt} implementa las cuatro rondas de la SPN con la permutación de la Ecuación~\ref{eq:permutacion}. \texttt{passes\_filter} aplica la condición de la Ecuación~\ref{eq:filtro} sobre los fragmentos \(1\) y \(3\) nulos y los fragmentos \(2\) y \(4\) en \(\mathcal{Y}\). \texttt{score\_fragment} y \texttt{score\_pair} calculan la puntuación \(A(k)\) para \(b=4\) y \(b=8\), respectivamente. \texttt{sbox\_gate\_count} obtiene el modelo de puertas de la S-box inversa a partir de su ANF. \texttt{oracle\_resources} compone el coste por par y por llamada. \texttt{grover\_probability} simula la evolución de amplitudes de la búsqueda de Grover para el conjunto de soluciones marcadas.
+\Needspace{6\baselineskip}
+\begin{lstlisting}[frame=none,captionpos=t,language=Python,caption={Cifrado, puntuación clásica y evolución de amplitudes. Fuente: elaboración propia.},label={lst:simulador}]
+import math
+import random
+
+SBOX = [0xE, 0x4, 0xD, 0x1, 0x2, 0xF, 0xB, 0x8,
+        0x3, 0xA, 0x6, 0xC, 0x5, 0x9, 0x0, 0x7]
+INV_SBOX = [0] * 16
+for value, image in enumerate(SBOX):
+    INV_SBOX[image] = value
+
+DELTA_P = 0x0B00
+DELTA_U4 = 0x0606
+ALLOWED = {0x3, 0x5, 0xC, 0xD, 0xE, 0xF}
+
+def nibbles(x):
+    return [(x >> (4 * i)) & 0xF for i in range(4)]
+
+
+def join_nibbles(ns):
+    return sum(ns[i] << (4 * i) for i in range(4))
+
+
+def sbox_layer(x):
+    return join_nibbles([SBOX[n] for n in nibbles(x)])
+
+
+def permute(x):
+    out = 0
+    for i in range(16):
+        bit = (x >> i) & 1
+        j = (i % 4) * 4 + (i // 4)
+        out |= bit << j
+    return out
+
+
+def encrypt(pt, keys):
+    state = pt
+    for r in range(4):
+        state ^= keys[r]
+        state = sbox_layer(state)
+        if r < 3:
+            state = permute(state)
+    return state ^ keys[4]
+
+
+def random_keys(rng):
+    return [rng.getrandbits(16) for _ in range(5)]
+
+
+def generate_pairs(n, keys, rng):
+    pairs = []
+    for _ in range(n):
+        p = rng.getrandbits(16)
+        pp = p ^ DELTA_P
+        pairs.append((p, pp, encrypt(p, keys), encrypt(pp, keys)))
+    return pairs
+
+
+def rounds_three(state, keys):
+    for r in range(3):
+        state ^= keys[r]
+        state = sbox_layer(state)
+        state = permute(state)
+    return state
+
+
+def correct_pairs(pairs, keys):
+    count = 0
+    for p, pp, _c, _cp in pairs:
+        d = rounds_three(p, keys) ^ rounds_three(pp, keys)
+        if d == DELTA_U4:
+            count += 1
+    return count
+
+def passes_filter(c, cp):
+    d = c ^ cp
+    n0, n1, n2, n3 = nibbles(d)
+    return n1 == 0 and n3 == 0 and n2 in ALLOWED and n0 in ALLOWED
+
+
+def filtered_pairs(pairs):
+    return [(p, pp, c, cp) for p, pp, c, cp in pairs if passes_filter(c, cp)]
+
+
+def score_fragment(pairs, k, frag):
+    total = 0
+    for _p, _pp, c, cp in pairs:
+        cj = (c >> (4 * frag)) & 0xF
+        cpj = (cp >> (4 * frag)) & 0xF
+        u = INV_SBOX[cj ^ k]
+        up = INV_SBOX[cpj ^ k]
+        if (u ^ up) == 6:
+            total += 1
+    return total
+
+
+def score_pair(pairs, k2, k4):
+    total = 0
+    for _p, _pp, c, cp in pairs:
+        c2 = (c >> 8) & 0xF
+        cp2 = (cp >> 8) & 0xF
+        c4 = c & 0xF
+        cp4 = cp & 0xF
+        u2 = INV_SBOX[c2 ^ k2]
+        up2 = INV_SBOX[cp2 ^ k2]
+        u4 = INV_SBOX[c4 ^ k4]
+        up4 = INV_SBOX[cp4 ^ k4]
+        if (u2 ^ up2) == 6 and (u4 ^ up4) == 6:
+            total += 1
+    return total
+
+
+def score_all_inverted(pairs, b=8):
+    """Acumula votos solo para candidatos compatibles mediante una tabla inversa."""
+    if b not in (4, 8):
+        raise ValueError("b must be 4 or 8")
+    lookup = {(c, cp): [k for k in range(16)
+                        if INV_SBOX[c ^ k] ^ INV_SBOX[cp ^ k] == 6]
+              for c in range(16) for cp in range(16)}
+    scores = [0] * (1 << b)
+    for _p, _pp, c, cp in pairs:
+        low = lookup[c & 15, cp & 15]
+        high = lookup[(c >> 8) & 15, (cp >> 8) & 15] if b == 8 else [0]
+        for k2 in high:
+            for k4 in low:
+                scores[16 * k2 + k4] += 1
+    return scores
+
+def grover_probability(scores, marked, iterations):
+    n = len(scores)
+    amp = [1.0 / math.sqrt(n)] * n
+    for _ in range(iterations):
+        for k in marked:
+            amp[k] = -amp[k]
+        mean = sum(amp) / n
+        amp = [2 * mean - a for a in amp]
+    return sum(abs(amp[k]) ** 2 for k in marked)
+\end{lstlisting}
 
 \section{Oráculo reversible y conversión a Qiskit}
 \label{app:qiskit}
 
-La implementación completa se encuentra en \path{code/reversible_oracle.py}. Genera puertas \(X\), CNOT y Toffoli sin depender de bibliotecas externas. La conversión \texttt{to\_qiskit()} produce un circuito Qiskit con la misma secuencia. Los registros de candidatos y resultado se preparan fuera del oráculo, que puede aplicarse repetidamente sin alterar su contrato unitario.
+El cuaderno \path{notebooks/02_reversible_oracle.ipynb} construye el oráculo con puertas \(X\), CNOT y Toffoli y explica los registros, la ANF de la S-box inversa, el incremento y la comparación. La acción sobre estados de la base se verifica para todos los candidatos de instancias pequeñas; la fase y la limpieza se contrastan también con el vector de estado completo para uno, dos y cuatro pares.
 
-\lstinputlisting[language=Python,caption={Implementación del oráculo reversible. Fuente: elaboración propia.},label={lst:qiskit}]{code/reversible_oracle.py}
+El listado utiliza la S-box inversa definida en el listado anterior. La clase \texttt{Circuit} conserva la secuencia de puertas, obtiene su inversa y cuenta los recursos. \texttt{build\_score} calcula \(A(k)\); \texttt{build\_oracle} añade la comparación y la descomputación. La preparación de los registros de candidatos y resultado queda fuera del oráculo, que puede reutilizarse sin alterar su contrato unitario.
 
+\Needspace{6\baselineskip}
+\begin{lstlisting}[frame=none,captionpos=t,language=Python,caption={Síntesis y comprobación del oráculo reversible. Fuente: elaboración propia.},label={lst:qiskit}]
+from collections import Counter
+from dataclasses import dataclass, field
+
+def anf(truth):
+    a = truth[:]
+    for i in range(4):
+        for mask in range(16):
+            if mask & (1 << i):
+                a[mask] ^= a[mask ^ (1 << i)]
+    return a
+
+
+def sbox_inverse_anf():
+    out = []
+    for bit in range(4):
+        truth = [((INV_SBOX[x] >> bit) & 1) for x in range(16)]
+        out.append(anf(truth))
+    return out
+
+@dataclass
+class Circuit:
+    num_qubits: int
+    gates: list = field(default_factory=list)
+
+    def x(self, target):
+        self.gates.append((target,))
+
+    def mcx(self, controls, target, ancillas):
+        controls = list(controls)
+        if len(controls) <= 2:
+            self.gates.append(tuple(controls) + (target,))
+            return
+        needed = len(controls) - 2
+        if len(ancillas) < needed:
+            raise ValueError("Insufficient clean ancillas")
+        chain = [(controls[0], controls[1], ancillas[0])]
+        for i in range(1, needed):
+            chain.append((ancillas[i - 1], controls[i + 1], ancillas[i]))
+        self.gates.extend(chain)
+        self.gates.append((ancillas[needed - 1], controls[-1], target))
+        self.gates.extend(reversed(chain))
+
+    def inverse(self):
+        return Circuit(self.num_qubits, list(reversed(self.gates)))
+
+    def apply_basis(self, state):
+        for gate in self.gates:
+            if all((state >> q) & 1 for q in gate[:-1]):
+                state ^= 1 << gate[-1]
+        return state
+
+    def resources(self):
+        counts = Counter(len(gate) for gate in self.gates)
+        layers = [0] * self.num_qubits
+        for gate in self.gates:
+            layer = 1 + max(layers[q] for q in gate)
+            for q in gate:
+                layers[q] = layer
+        return {"qubits": self.num_qubits, "toffoli": counts[3],
+                "cnot": counts[2], "x": counts[1], "depth": max(layers)}
+
+    def to_qiskit(self):
+        from qiskit import QuantumCircuit
+        qc = QuantumCircuit(self.num_qubits)
+        for gate in self.gates:
+            if len(gate) == 1:
+                qc.x(*gate)
+            elif len(gate) == 2:
+                qc.cx(*gate)
+            else:
+                qc.ccx(*gate)
+        return qc
+
+
+def apply_inv_sbox(circuit, inputs, outputs, ancillas):
+    for bit, coefficients in enumerate(sbox_inverse_anf()):
+        for mask, coefficient in enumerate(coefficients):
+            if coefficient:
+                controls = [inputs[i] for i in range(4) if mask & (1 << i)]
+                circuit.mcx(controls, outputs[bit], ancillas)
+
+
+def increment(circuit, counter, flag, ancillas):
+    # El orden descendente comprueba los bits inferiores antes del incremento.
+    # Al final se invierte el bit de menor peso si el control está activo.
+    for j in reversed(range(len(counter))):
+        circuit.mcx([flag] + counter[:j], counter[j], ancillas)
+
+
+def compare_ge(circuit, counter, result, theta, ancillas):
+    """Suma por XOR [counter >= theta] al resultado y restaura los auxiliares."""
+    m = len(counter)
+    if theta <= 0:
+        circuit.x(result)
+        return
+    if theta >= 1 << m:
+        return
+    # [c >= theta] = 1 XOR [c < theta].
+    # Los términos de prefijo de c < theta son disjuntos.
+    circuit.x(result)
+    for j in range(m):
+        if not (theta >> j) & 1:
+            continue
+        controls = counter[j:]
+        zeros = [counter[j]] + [counter[i] for i in range(j + 1, m)
+                                if not (theta >> i) & 1]
+        for q in zeros:
+            circuit.x(q)
+        circuit.mcx(controls, result, ancillas)
+        for q in reversed(zeros):
+            circuit.x(q)
+
+
+def build_score(pairs, m=None, b=4):
+    """Devuelve U_A y los índices de los registros. Los pares son (P,P',C,C').
+
+    La codificación coincide con trial_b4 y trial_b8: el fragmento de menor
+    peso es k4 y, para b=8, el de mayor peso es k2.
+    """
+    if b not in (4, 8):
+        raise ValueError("b must be 4 or 8")
+    pairs = list(pairs)
+    minimum_m = max(1, len(pairs).bit_length())
+    if m is None:
+        m = minimum_m
+    if m < minimum_m:
+        raise ValueError("Counter cannot represent every possible score")
+    k = list(range(b))
+    w = list(range(b, 3 * b))
+    flag = 3 * b
+    counter = list(range(flag + 1, flag + 1 + m))
+    result = flag + 1 + m
+    # La igualdad tiene b controles; el mayor incremento tiene m controles.
+    ancillas = list(range(result + 1, result + 1 + max(b - 2, m - 2)))
+    circuit = Circuit(ancillas[-1] + 1)
+    offsets = (0,) if b == 4 else (0, 8)
+    for _p, _pp, c, cp in pairs:
+        predicate = Circuit(circuit.num_qubits)
+        for half, ciphertext in enumerate((c, cp)):
+            for fragment, offset in enumerate(offsets):
+                inputs = k[4 * fragment:4 * fragment + 4]
+                outputs = w[half * b + 4 * fragment:half * b + 4 * fragment + 4]
+                constant = (ciphertext >> offset) & 15
+                for i in range(4):
+                    if constant & (1 << i):
+                        predicate.x(inputs[i])
+                apply_inv_sbox(predicate, inputs, outputs, ancillas)
+                for i in range(4):
+                    if constant & (1 << i):
+                        predicate.x(inputs[i])
+        for i in range(b):
+            predicate.mcx([w[i]], w[b + i], ancillas)
+        zeros = [w[b + i] for i in range(b) if not (0x66 >> i) & 1]
+        for q in zeros:
+            predicate.x(q)
+        predicate.mcx(w[b:], flag, ancillas)
+        for q in reversed(zeros):
+            predicate.x(q)
+        # El predicado conserva w hasta que se aplica su inverso exacto.
+        circuit.gates.extend(predicate.gates)
+        increment(circuit, counter, flag, ancillas)
+        circuit.gates.extend(predicate.inverse().gates)
+    registers = {"k": k, "w": w, "f": [flag], "c": counter,
+                 "r": [result], "a": ancillas}
+    return circuit, registers
+
+
+def build_oracle(pairs, theta, m=None, b=4):
+    """Devuelve O_theta como oráculo de bit. Se prepara r en |-> fuera del oráculo.
+
+    El oráculo no incluye puertas Hadamard iniciales. El estado del candidato
+    es arbitrario; los registros de trabajo comienzan y terminan en |0>.
+    """
+    score, registers = build_score(pairs, m=m, b=b)
+    oracle = Circuit(score.num_qubits, list(score.gates))
+    compare_ge(oracle, registers["c"], registers["r"][0], theta, registers["a"])
+    oracle.gates.extend(score.inverse().gates)
+    return oracle, registers
+
+
+def resource_bound(n_filtered, m, theta, b=4):
+    """Cuenta puertas para la carga más costosa de constantes: todos los bits a uno.
+
+    X y la profundidad son cotas superiores. Los recuentos de Toffoli y CNOT
+    son exactos para esta síntesis y theta; no dependen de los textos cifrados.
+    """
+    pairs = [(0, 0, 0xFFFF, 0xFFFF)] * n_filtered
+    oracle, _ = build_oracle(pairs, theta, m=m, b=b)
+    return oracle.resources()
+\end{lstlisting}
 
 \section{Campaña de validación en Qiskit}
 \label{app:campana-qiskit}
 
-El programa siguiente genera las muestras de calibración y prueba, ejecuta las búsquedas de cuatro qubits y verifica el circuito reversible completo. La generación vectorizada del cifrador se contrasta con la implementación de referencia en las pruebas automáticas. El archivo de resultados conserva las puntuaciones de cada clave, los histogramas de medidas y los recursos de los circuitos; las tablas del Capítulo~\ref{chap:resultados} se exportan desde ese archivo mediante \path{code/export_results.py}.
+El cuaderno \path{notebooks/03_qiskit_experiments.ipynb} genera los datos de calibración y prueba, ejecuta las 120 búsquedas de cuatro qubits y verifica las tres instancias del oráculo completo. También enumera los 65536 textos por clave para distinguir la característica del diferencial. Sus celdas incluyen las definiciones de cifrado y construcción reversible que necesita, además de las funciones de campaña recogidas a continuación.
 
-\lstinputlisting[language=Python,caption={Campaña reproducible de Qiskit y enumeración exhaustiva. Fuente: elaboración propia.},label={lst:campana-qiskit}]{code/qiskit_experiments.py}
+La generación vectorizada conserva las semillas y el orden del muestreo de la referencia. El manifiesto registra puntuaciones, histogramas de medidas, recursos, versiones y huellas SHA-256 de las constantes y funciones ejecutadas. Las huellas se agrupan según el cifrado, el oráculo y el protocolo. La referencia numérica incluida en el cuaderno comprueba todos los resultados científicos, excluyendo tiempos, versiones y procedencia del código.
+
+\Needspace{6\baselineskip}
+\begin{lstlisting}[frame=none,captionpos=t,language=Python,caption={Campaña de Qiskit y enumeración exhaustiva. Fuente: elaboración propia.},label={lst:campana-qiskit}]
+import hashlib
+import inspect
+import json
+import platform
+import textwrap
+import time
+from pathlib import Path
+
+import numpy as np
+import qiskit
+from qiskit import QuantumCircuit, transpile
+from qiskit.circuit.library import DiagonalGate
+from qiskit.quantum_info import Statevector
+
+def cipher_arrays(keys):
+    """Cifra todos los bloques y conserva los estados de las tres primeras rondas."""
+    state = np.arange(65536, dtype=np.uint32)
+    rounds = []
+    box = np.array(SBOX, dtype=np.uint32)
+    for r in range(4):
+        state ^= keys[r]
+        state = sum(box[(state >> shift) & 15] << shift
+                    for shift in (0, 4, 8, 12))
+        if r < 3:
+            state = sum(((state >> i) & 1) << ((i % 4) * 4 + i // 4)
+                        for i in range(16))
+            rounds.append(state.copy())
+    return state ^ keys[4], rounds
+
+
+def dataset(seed, n=5000):
+    rng = random.Random(seed)
+    keys = random_keys(rng)
+    encrypted, rounds = cipher_arrays(keys)
+    plaintexts = [rng.getrandbits(16) for _ in range(n)]
+    pairs = [(p, p ^ DELTA_P, int(encrypted[p]),
+              int(encrypted[p ^ DELTA_P])) for p in plaintexts]
+    return keys, pairs, rounds
+
+
+def trial(seed, n, keys, pairs, rounds):
+    pairs = pairs[:n]
+    filtered = filtered_pairs(pairs)
+    scores = score_all_inverted(filtered, 4)
+    target = keys[4] & 15
+    return dict(seed=seed, n=n, n_filtered=len(filtered), target=target,
+                scores=scores, target_score=scores[target],
+                max_incorrect=max(s for k, s in enumerate(scores) if k != target),
+                correct_pairs=sum(int(rounds[2][p] ^ rounds[2][pp]) == 0x0606
+                                  for p, pp, _, _ in pairs))
+
+
+def calibrated_threshold(training):
+    """Fija el punto medio de los extremos de calibración, sin usar claves de prueba."""
+    wrong = max(row['max_incorrect'] for row in training)
+    correct = min(row['target_score'] for row in training)
+    return (wrong + correct + 1) // 2, wrong, correct
+
+def diffusion(qc, qubits):
+    qc.h(qubits)
+    qc.x(qubits)
+    qc.h(qubits[-1])
+    qc.mcx(qubits[:-1], qubits[-1])
+    qc.h(qubits[-1])
+    qc.x(qubits)
+    qc.h(qubits)
+
+
+def isolated_search(scores, theta, target, iterations=3, shots=8192, seed=1):
+    marked = np.array(scores) >= theta
+    qc = QuantumCircuit(4)
+    qc.h(range(4))
+    oracle = DiagonalGate(np.where(marked, -1.0, 1.0).astype(complex))
+    for _ in range(iterations):
+        qc.append(oracle, range(4))
+        diffusion(qc, list(range(4)))
+    state = Statevector.from_instruction(qc)
+    state.seed(seed)
+    counts = state.sample_counts(shots)
+    m = int(marked.sum())
+    angle = math.asin(math.sqrt(m / 16))
+    marked_probability = math.sin((2 * iterations + 1) * angle) ** 2
+    expected = marked_probability / m if marked[target] else (
+        (1 - marked_probability) / (16 - m) if m < 16 else 0)
+    actual = float(state.probabilities()[target])
+    assert abs(actual - expected) < 1e-12
+    return dict(marked=m, target_marked=bool(marked[target]),
+                target_probability=actual, formula_probability=expected,
+                shots=shots, target_counts=int(counts.get(format(target, '04b'), 0)),
+                counts={str(k):int(v) for k,v in counts.items()})
+
+
+def full_oracle_case(pairs, theta):
+    started = time.perf_counter()
+    oracle, registers = build_oracle(pairs, theta, b=4)
+    oqc = oracle.to_qiskit()
+    resources = oracle.resources()
+    assert oqc.depth() == resources['depth']
+    assert oqc.count_ops()['ccx'] == resources['toffoli']
+    scores = score_all_inverted(pairs, 4)
+    marked = [k for k, s in enumerate(scores) if s >= theta]
+    qc = QuantumCircuit(oracle.num_qubits)
+    qc.h(registers['k'])
+    result = registers['r'][0]
+    qc.x(result)
+    qc.h(result)
+    qc.compose(oqc, inplace=True)
+    state = Statevector.from_instruction(qc).data
+    expected = np.zeros(len(state), dtype=complex)
+    for k in range(16):
+        sign = -1 if k in marked else 1
+        expected[k] = sign / math.sqrt(32)
+        expected[k | (1 << result)] = -sign / math.sqrt(32)
+    phase_error = float(np.max(np.abs(state - expected)))
+    assert phase_error < 1e-12
+    angle = math.asin(math.sqrt(len(marked) / 16)) if marked else 0
+    iterations = int(math.floor(math.pi / (4 * angle))) if angle else 0
+    if iterations:
+        diffusion(qc, registers['k'])
+        for _ in range(1, iterations):
+            qc.compose(oqc, inplace=True)
+            diffusion(qc, registers['k'])
+    # Si no hacen falta iteraciones, se comprueba únicamente la acción del oráculo.
+    if iterations:
+        final = Statevector.from_instruction(qc)
+        probability = float(sum(final.probabilities(registers['k'])[k] for k in marked))
+        expected_probability = math.sin((2 * iterations + 1) * angle) ** 2
+        clean_probability = float(sum(abs(final.data[k])**2 +
+                                      abs(final.data[k | (1 << result)])**2
+                                      for k in range(16)))
+        assert abs(probability - expected_probability) < 1e-11
+        assert abs(clean_probability - 1) < 1e-11
+    else:
+        probability = expected_probability = len(marked) / 16
+        clean_probability = 1.0
+    compiled = []
+    for level in (0, 1):
+        native = transpile(oqc, basis_gates=['x','h','t','tdg','cx'],
+                           optimization_level=level, seed_transpiler=37)
+        compiled.append(dict(level=level, depth=native.depth(),
+                             operations={str(k):int(v) for k,v in native.count_ops().items()}))
+    return dict(n_filtered=len(pairs), theta=theta, scores=scores,
+                resources=resources, phase_error=phase_error,
+                iterations=iterations, marked=len(marked),
+                marked_probability=probability, formula_probability=expected_probability,
+                clean_probability=clean_probability, compiled=compiled,
+                state_bytes=16*(1 << oracle.num_qubits),
+                seconds=time.perf_counter()-started)
+
+
+def exhaustive(seed):
+    rng = random.Random(seed)
+    keys = random_keys(rng)
+    encrypted, rounds = cipher_arrays(keys)
+    p = np.arange(65536, dtype=np.uint32)
+    pp = p ^ 0x0B00
+    characteristic = np.ones(65536, dtype=bool)
+    for state, difference in zip(rounds, (0x0040, 0x0220, 0x0606)):
+        characteristic &= (state ^ state[pp]) == difference
+    correct = (rounds[2] ^ rounds[2][pp]) == 0x0606
+    delta = encrypted ^ encrypted[pp]
+    allowed = np.array(sorted(ALLOWED))
+    survives = ((delta & 0xF0F0) == 0) & np.isin(delta & 15, allowed) & np.isin((delta >> 8) & 15, allowed)
+    filtered = [(int(x),int(pp[x]),int(encrypted[x]),int(encrypted[pp[x]]))
+                for x in p[survives]]
+    scores4 = score_all_inverted(filtered,4)
+    scores8 = score_all_inverted(filtered,8)
+    return dict(seed=seed, keys=keys, characteristic_count=int(characteristic.sum()),
+                differential_count=int(correct.sum()), filter_count=int(survives.sum()),
+                beta=float((survives & ~correct).sum()/(~correct).sum()),
+                scores4=scores4, scores8=scores8)
+
+
+def source_hashes():
+    """Identifica las constantes y definiciones ejecutadas, sin leer archivos."""
+    groups = {
+        'cipher_and_scores': [nibbles, join_nibbles, sbox_layer, permute, encrypt,
+            random_keys, passes_filter, filtered_pairs, score_fragment,
+            score_pair, score_all_inverted, cipher_arrays, dataset, trial],
+        'reversible_oracle': [anf, sbox_inverse_anf, Circuit.x, Circuit.mcx,
+            Circuit.inverse, Circuit.apply_basis, Circuit.resources,
+            Circuit.to_qiskit, apply_inv_sbox, increment, compare_ge,
+            build_score, build_oracle, resource_bound],
+        'search_and_protocol': [calibrated_threshold, diffusion, isolated_search,
+            full_oracle_case, exhaustive, run_experiments, source_hashes],
+    }
+    parameters = json.dumps(dict(sbox=SBOX, inverse=INV_SBOX, delta_p=DELTA_P,
+                                 delta_u4=DELTA_U4, allowed=sorted(ALLOWED)), sort_keys=True)
+    hashes = {}
+    for name, definitions in groups.items():
+        source = '\n\n'.join(textwrap.dedent(inspect.getsource(item)).strip()
+                             for item in definitions)
+        if name == 'cipher_and_scores':
+            source = parameters + '\n\n' + source
+        hashes[name] = hashlib.sha256(source.encode('utf-8')).hexdigest()
+    return hashes
+
+
+def run_experiments(output):
+    output.mkdir(parents=True,exist_ok=True)
+    result=dict(environment=dict(python=platform.python_version(),qiskit=qiskit.__version__,
+                                numpy=np.__version__, platform=platform.platform()),
+                training_seeds=list(range(1,31)),test_seeds=list(range(1001,1031)),
+                shots=8192, training={}, testing={}, full_oracle=[], exhaustive=[])
+    def save():
+        result['source_sha256'] = source_hashes()
+        result['source_scope'] = 'Embedded constants and function definitions grouped by responsibility.'
+        (output/'qiskit.json').write_text(json.dumps(result,indent=2))
+    for group,seeds in [('training',range(1,31)),('testing',range(1001,1031))]:
+        for n in (1000,5000):result[group][str(n)]=[]
+        for seed in seeds:
+            keys,pairs,rounds=dataset(seed)
+            for n in (1000,5000):
+                result[group][str(n)].append(trial(seed,n,keys,pairs,rounds))
+        print(group,'classical scores complete',flush=True)
+    result['thresholds']={}
+    for n in (1000,5000):
+        theta,wrong,correct=calibrated_threshold(result['training'][str(n)])
+        result['thresholds'][str(n)]=dict(theta=theta,max_wrong=wrong,min_correct=correct)
+        for row in result['testing'][str(n)]:
+            diagnostic=(row['max_incorrect']+row['target_score']+1)//2
+            row['fixed']=isolated_search(row['scores'],theta,row['target'],seed=row['seed']+n)
+            row['diagnostic']=isolated_search(row['scores'],diagnostic,row['target'],seed=row['seed']+n+40000)
+    save()
+    print('120 four-qubit Qiskit searches and measurements complete',flush=True)
+    keys,pairs,_=dataset(7)
+    filtered=filtered_pairs(pairs)
+    result['trace']=dict(seed=7,keys=keys,pairs=filtered[:8],scores=score_all_inverted(filtered,4))
+    for n in (1,2,4):
+        subset=filtered[:n]
+        theta=max(1,max(score_all_inverted(subset,4)))
+        print('full gate oracle, pairs=',n,flush=True)
+        result['full_oracle'].append(full_oracle_case(subset,theta))
+        save()
+        print(result['full_oracle'][-1],flush=True)
+    result['scaling']=[]
+    _, scaling_pairs, _ = dataset(7, n=20000)
+    scaling_pairs = filtered_pairs(scaling_pairs)
+    for n in (1,2,4,8,16,32,64,161):
+        assert len(scaling_pairs) >= n
+        oracle,_=build_oracle(scaling_pairs[:n],max(1,n//2),b=4)
+        result['scaling'].append(dict(n_filtered=n,theta=max(1,n//2),**oracle.resources()))
+    for seed in (1,7,19):
+        result['exhaustive'].append(exhaustive(seed))
+    save()
+    print('Exact enumeration and resource scaling complete: qiskit.json', flush=True)
+    return result
+\end{lstlisting}
+
+\section{Exportación y pruebas de consistencia}
+\label{app:exportacion}
+
+El cuaderno \path{notebooks/04_results_and_reproducibility.ipynb} reproduce la campaña y transforma el registro calculado en nueve tablas LaTeX, un archivo de tiempos y una tabla CSV por circuito de búsqueda. Los títulos, notas y formatos de columna se definen en sus propias celdas. La exportación numérica se muestra en el listado siguiente; la constante \texttt{REPORT\_TEXT} contiene la configuración editorial incluida en ese cuaderno.
+
+\Needspace{6\baselineskip}
+\begin{lstlisting}[frame=none,captionpos=t,language=Python,caption={Exportación de tablas y registros de búsqueda. Fuente: elaboración propia.},label={lst:exportacion}]
+import csv
+from statistics import mean
+
+def number(value, digits=0):
+    if digits:
+        return f'{value:.{digits}f}'.replace('.', ',')
+    return f'{int(value):,}'.replace(',', r'\,')
+
+def write_table(name, rows, output_dir):
+    settings = REPORT_TEXT['tables'][name]
+    title = settings['title']
+    headers = settings['headers']
+    columns = settings['columns']
+    note = settings['note'] + ' ' + REPORT_TEXT['source_note']
+    text = ('\\begin{table}[!htbp]\n\\caption[' + title + ']{' + title + '}\n'
+            '\\label{tab:' + name + '}\n\\centering\n'
+            '\\begin{tabularx}{\\linewidth}{@{}' + columns + '@{}}\n\\toprule\n'
+            + ' & '.join(r'{\bfseries ' + item + '}' for item in headers)
+            + r' \\' + '\n\\midrule\n')
+    text += '\n\\addlinespace[3pt]\n'.join(
+        ' & '.join(map(str, row)) + r' \\' for row in rows)
+    text += ('\n\\bottomrule\n\\end{tabularx}\n\\floatnote{' + note
+             + '}\n\\end{table}\n')
+    (output_dir / (name + '.tex')).write_text(text)
+
+def export_report(record, output_dir):
+    """Exporta tablas y CSV a partir del registro calculado en este cuaderno."""
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    rows=[]
+    for x in record['full_oracle']:
+        a=x['resources']
+        rows.append([x['n_filtered'],a['qubits'],number(a['toffoli']),number(a['cnot']),number(a['x']),number(a['depth'])])
+    write_table('qiskit-circuit', rows, output_dir)
+    rows=[]
+    for x in record['full_oracle']:
+        rows.append([x['n_filtered'],x['marked'],x['iterations'],number(x['marked_probability'],9),number(x['state_bytes']/2**20,0)])
+    write_table('qiskit-phase', rows, output_dir)
+    rows=[]
+    for x in record['full_oracle']:
+        for c in x['compiled']:
+            ops=c['operations']
+            rows.append([x['n_filtered'],c['level'],number(ops['cx']),number(ops['t']+ops['tdg']),number(c['depth'])])
+    write_table('qiskit-transpilation', rows, output_dir)
+    rows=[]
+    for n,t in record['thresholds'].items():
+        test=record['testing'][n]
+        rows.append([n,t['max_wrong'],t['min_correct'],t['theta'],max(x['max_incorrect'] for x in test),min(x['target_score'] for x in test)])
+    write_table('independent-threshold', rows, output_dir)
+    rows=[]
+    for n,tests in record['testing'].items():
+        for mode in ('fixed', 'diagnostic'):
+            title = REPORT_TEXT['mode_labels'][mode]
+            d=[x[mode] for x in tests]
+            cases=r'\('+r';\,'.join(str(sum(x['marked']==m for x in d)) for m in (0,1,2))+r'\)'
+            rows.append([n,title,cases,sum(x['target_marked'] for x in d),number(mean(x['target_probability'] for x in d),6),number(sum(x['target_counts'] for x in d)/sum(x['shots'] for x in d),6)])
+    write_table('qiskit-validation', rows, output_dir)
+    rows=[]
+    for x in record['exhaustive']:
+        rows.append([x['seed'],number(x['characteristic_count']),number(x['differential_count']),number(x['filter_count']),number(x['beta'],7)])
+    write_table('exact-enumeration', rows, output_dir)
+    rows=[]
+    for x in record['scaling']:
+        rows.append([x['n_filtered'],x['qubits'],number(x['toffoli']),number(x['depth']),number(16*(2**x['qubits'])/2**20)])
+    write_table('qiskit-scaling', rows, output_dir)
+    trace=record['trace']
+    rows=[[str(i+1)]+[r'\texttt{'+format(v,'04X')+'}' for v in pair] for i,pair in enumerate(trace['pairs'][:4])]
+    write_table('sample-pairs', rows, output_dir)
+    rows=[]
+    for k in range(16):
+        rows.append([r'\texttt{'+format(k,'X')+'}']+[score_fragment(trace['pairs'][:n],k,0) for n in (1,2,4)]+[trace['scores'][k]])
+    write_table('sample-scores', rows, output_dir)
+
+    (output_dir/'qiskit-timings.tex').write_text(', '.join(number(x['seconds'],2) for x in record['full_oracle'][:-1])+REPORT_TEXT['list_separator']+number(record['full_oracle'][-1]['seconds'],2))
+    with (output_dir/'qiskit_searches.csv').open('w',newline='') as f:
+        fields=['n','seed','mode','theta','target','target_score','max_incorrect',
+                'marked','target_marked','target_probability','shots','target_counts']
+        writer=csv.DictWriter(f,fieldnames=fields)
+        writer.writeheader()
+        for n,rows in record['testing'].items():
+            for row in rows:
+                for mode in ['fixed','diagnostic']:
+                    theta=(record['thresholds'][n]['theta'] if mode=='fixed' else
+                           (row['target_score']+row['max_incorrect']+1)//2)
+                    writer.writerow({**{k:row[k] for k in fields[:2]+fields[4:7]},
+                                     'mode':mode,'theta':theta,
+                                     **{k:row[mode][k] for k in fields[7:]}})
+
+    names = list(REPORT_TEXT['tables'])
+    return [output_dir / (name + '.tex') for name in names] + [
+        output_dir / 'qiskit-timings.tex', output_dir / 'qiskit_searches.csv']
+\end{lstlisting}
+
+La batería de catorce pruebas comprueba la S-box, la permutación, la DDT, las puntuaciones, el cifrado vectorizado y el protocolo de muestreo. También verifica el incremento hasta ocho bits, el comparador hasta cinco bits, la puntuación reversible para todos los candidatos de instancias pequeñas y la fase coherente en Qiskit. La DDT de referencia está incluida como datos explícitos. Las pruebas se definen y ejecutan dentro del cuarto cuaderno; un fallo detiene la ejecución después de conservar el registro.
 
 \section{Registros conservados}
 \label{app:registros}
 
-El directorio \texttt{results} contiene el manifiesto \texttt{qiskit.json}, una tabla CSV por circuito de búsqueda, la salida de la campaña clásica y el registro de las pruebas. Las huellas SHA-256 permiten comprobar la versión de los programas. Los tiempos dependen del equipo; las puntuaciones, umbrales, probabilidades y recuentos se obtienen de los parámetros y semillas registrados.
+El directorio \texttt{results} contiene el manifiesto \texttt{qiskit.json}, la tabla CSV por circuito, el registro de la campaña clásica y la salida de las pruebas. Las huellas SHA-256 identifican las constantes y definiciones utilizadas. Los tiempos dependen del equipo; las puntuaciones, umbrales, probabilidades y recuentos se obtienen de los parámetros y semillas registrados.
 
 Las semillas 1--30 se usan en la calibración y 1001--1030 en la prueba. Cada grupo contiene treinta claves; los tamaños de 1000 y 5000 pares comparten prefijos dentro de cada semilla. El muestreo de medidas utiliza otras semillas deterministas. Esta información permite distinguir una repetición de medida de una nueva instancia criptográfica.
 
-\Needspace{12\baselineskip}
 \section{Instrucciones de reproducción}
 \label{app:reproduccion}
 
-Los siguientes comandos se ejecutan desde la raíz del repositorio para instalar las dependencias, repetir las campañas y reconstruir la memoria:
-\begin{lstlisting}[language=bash,caption={Reproducción de resultados y verificaciones. Fuente: elaboración propia.},label={lst:ejecucion}]
-python3 -m pip install -r code/requirements.txt
-python3 code/differential_attack.py
-python3 code/qiskit_experiments.py
-python3 code/export_results.py
-python3 -m unittest discover -s code -p 'test_*.py' -v
+El entorno se instala desde la raíz del repositorio. Las salidas están incorporadas en los cuadernos y pueden consultarse sin repetir los experimentos.
+
+\Needspace{6\baselineskip}
+\begin{lstlisting}[frame=none,captionpos=t,language=bash,caption={Instalación del entorno de ejecución. Fuente: elaboración propia.},label={lst:entorno}]
+python3 -m pip install -r notebooks/requirements.txt
+\end{lstlisting}
+
+Cada archivo se ejecuta con un kernel Python nuevo y las celdas en orden. El siguiente procedimiento conserva las salidas y valida los cuadernos. Los registros se generan bajo \path{notebooks/generated/}.
+
+\begingroup
+\setstretch{1.15}
+\Needspace{6\baselineskip}
+\begin{lstlisting}[frame=none,captionpos=t,language=Python,caption={Ejecución y conservación de los resultados. Fuente: elaboración propia.},label={lst:ejecucion}]
+from pathlib import Path
+import nbformat
+from nbclient import NotebookClient
+
+root = Path.cwd()
+for path in sorted((root / 'notebooks').glob('*.ipynb')):
+    notebook = nbformat.read(path, as_version=4)
+    NotebookClient(
+        notebook, timeout=600, kernel_name='python3',
+        resources={'metadata': {'path': str(path.parent)}}
+    ).execute()
+    nbformat.validate(notebook)
+    nbformat.write(notebook, path)
+
+\end{lstlisting}
+\endgroup
+
+El primer cuaderno produce el registro clásico; el cuarto genera el manifiesto, las tablas, el CSV y las pruebas. Los comandos siguientes conservan esos archivos en \texttt{results} y reconstruyen la memoria:
+
+\Needspace{3\baselineskip}
+\begin{lstlisting}[frame=none,captionpos=t,language=bash,caption={Conservación de registros y compilación. Fuente: elaboración propia.},label={lst:compilacion}]
+cp notebooks/generated/01_differential_attack/classical_reference.txt results/
+cp notebooks/generated/04_results_and_reproducibility/* results/
 latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 \end{lstlisting}

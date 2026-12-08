@@ -32,7 +32,7 @@ Las preguntas de evaluación son las siguientes:
 \section{Entorno experimental y reproducibilidad}
 \label{sec:eval-entorno}
 
-La implementación usa Python~3. El ataque y el modelo de puertas no requieren bibliotecas externas. \path{code/reversible_oracle.py} genera la secuencia lógica y permite convertirla a Qiskit. La validación de vector de estado y la campaña adicional de cuatro qubits se ejecutan con Qiskit~2.2.3 y NumPy~2.0.2. Los datos y versiones se conservan en \path{results/qiskit.json}.
+La implementación usa cuadernos autónomos de Python~3. El núcleo del ataque y del modelo de puertas utiliza la biblioteca estándar. \path{notebooks/02_reversible_oracle.ipynb} genera la secuencia lógica y permite convertirla a Qiskit. La validación de vector de estado y la campaña adicional de cuatro qubits se ejecutan con Qiskit~2.2.3 y NumPy~2.0.2. Los datos y versiones se conservan en \path{results/qiskit.json}.
 
 El simulador clásico calcula las puntuaciones y la evolución de las amplitudes de los candidatos. Por separado, el generador del oráculo produce una lista de puertas \(X\), CNOT y Toffoli. Su acción puede comprobarse sobre estados de la base sin reservar un vector de \(2^q\) amplitudes para \(q\) qubits; para uno, dos y cuatro pares se contrasta además el estado completo en Qiskit, incluida la fase y la limpieza de auxiliares.
 
@@ -80,7 +80,7 @@ La referencia directa puntúa los 16 o 256 candidatos. La implementación por ta
 \section{Construcción y verificación del oráculo}
 \label{sec:eval-qiskit}
 
-\path{code/reversible_oracle.py} sintetiza el oráculo para \(b=4\) y \(b=8\). Los monomios de la ANF se realizan con \(X\), CNOT y Toffoli; las puertas de más controles se descomponen explícitamente con auxiliares limpios. Los textos cifrados son constantes enteras que seleccionan puertas \(X\) sobre los candidatos. El contador se incrementa de mayor a menor peso y el comparador conserva limpios todos sus auxiliares.
+\path{notebooks/02_reversible_oracle.ipynb} sintetiza el oráculo para \(b=4\) y \(b=8\). Los monomios de la ANF se realizan con \(X\), CNOT y Toffoli; las puertas de más controles se descomponen explícitamente con auxiliares limpios. Los textos cifrados son constantes enteras que seleccionan puertas \(X\) sobre los candidatos. El contador se incrementa de mayor a menor peso y el comparador conserva limpios todos sus auxiliares.
 
 \begin{algorithm}[!htbp]
 \caption{Construcción del oráculo de puntuación}

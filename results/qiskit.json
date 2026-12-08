@@ -6502,7 +6502,7 @@
         }
       ],
       "state_bytes": 2097152,
-      "seconds": 1.0537079580000002
+      "seconds": 1.0503896250000002
     },
     {
       "n_filtered": 2,
@@ -6563,7 +6563,7 @@
         }
       ],
       "state_bytes": 4194304,
-      "seconds": 3.402562875
+      "seconds": 3.395165375
     },
     {
       "n_filtered": 4,
@@ -6624,7 +6624,7 @@
         }
       ],
       "state_bytes": 8388608,
-      "seconds": 11.186849958
+      "seconds": 10.739828790999999
     }
   ],
   "exhaustive": [
@@ -7512,10 +7512,11 @@
     }
   },
   "source_sha256": {
-    "code/qiskit_experiments.py": "703e834530e227401f231409ba4be8e21b38841f05faa4d690659cb9814ec88d",
-    "code/reversible_oracle.py": "061877642669f57c11dc6cb03dcee08c67d298021d0b96bd4c3912ffb83e823a",
-    "code/differential_attack.py": "c47c546dd825be8c46850637487b9f7c4f3598207b5377bf2e575fbb2d1f3444"
+    "cipher_and_scores": "018639853e8f60882a7cbdf072f71e6f5df886845a394b14fac9bfa8aadc0696",
+    "reversible_oracle": "73c0e13d43c4d7eb847a4528d24e29ec3753370c035c4434cf428ec8ebf4b222",
+    "search_and_protocol": "32033a4cde463646b37120cbd858d903b3959d2ca90b3c234fcf68cef225072d"
   },
+  "source_scope": "Embedded constants and function definitions grouped by responsibility.",
   "trace": {
     "seed": 7,
     "keys": [

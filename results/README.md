@@ -1,21 +1,31 @@
-This directory contains results from local runs of the code included in the thesis.
+# Registros experimentales
 
-- `qiskit.json`: package versions, source SHA-256 hashes, seeds, scores, thresholds, 120 search results, three full-oracle simulations and three exhaustive enumerations.
-- `qiskit_searches.csv`: one row per search circuit, with 8192 shots per row.
-- `qiskit_execution.txt`: Qiskit experiment output.
-- `classical_reference.txt`: reference results for 4-bit and 8-bit subkeys.
-- `test_results.txt`: output from the 14 automated tests.
-- The `.tex` files contain tables and timings exported from the JSON record and included in the thesis.
+Esta carpeta conserva los resultados utilizados en la memoria:
 
-Run these commands from the repository root:
+- `qiskit.json`: versiones, semillas, huellas de las constantes y funciones ejecutadas, puntuaciones, umbrales, 120 búsquedas, tres simulaciones del oráculo completo y tres enumeraciones exactas.
+- `qiskit_searches.csv`: una fila por circuito, con 8192 mediciones por fila.
+- `qiskit_execution.txt`: registro de la campaña de Qiskit.
+- `classical_reference.txt`: puntuaciones y resúmenes de la campaña clásica de 4 y 8 bits.
+- `test_results.txt`: resultado de las 14 pruebas del cuarto cuaderno.
+- Los archivos `.tex` contienen las tablas y los tiempos incluidos en la memoria.
+
+La reproducción se realiza con los [cuadernos autónomos](../notebooks/README.md). Cada uno contiene sus propias definiciones y genera los datos que utiliza. El primero produce el registro clásico; el cuarto produce el manifiesto, las tablas, el CSV y las pruebas. Las salidas se guardan bajo `generated/<nombre_del_cuaderno>/` en el directorio de ejecución.
+
+Desde la raíz del repositorio, después de ejecutar los cuadernos con el procedimiento indicado en su README, se pueden conservar los registros recién calculados con:
 
 ```sh
-python3 -m pip install -r code/requirements.txt
-python3 -u code/qiskit_experiments.py > results/qiskit_execution.txt 2>&1
-python3 code/export_results.py
-python3 code/differential_attack.py > results/classical_reference.txt
-python3 -m unittest discover -s code -p 'test_*.py' -v > results/test_results.txt 2>&1
-latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+python - <<'PY'
+from pathlib import Path
+import shutil
+
+root = Path.cwd()
+generated = root / 'notebooks' / 'generated'
+classical = generated / '01_differential_attack' / 'classical_reference.txt'
+shutil.copy2(classical, root / 'results' / classical.name)
+for source in (generated / '04_results_and_reproducibility').iterdir():
+    if source.suffix in ('.json', '.tex', '.csv', '.txt'):
+        shutil.copy2(source, root / 'results' / source.name)
+PY
 ```
 
-Calibration uses seeds 1-30 and testing uses seeds 1001-1030. Sample sizes share prefixes within each key. Timings depend on the machine. The four-qubit search circuits encode classical scores in a diagonal matrix and do not represent the cost of the complete sequential oracle. The full oracle is simulated separately for 1, 2 and 4 pairs; larger instances are generated and counted.
+La calibración utiliza las semillas 1–30 y la prueba las semillas 1001–1030. Los tamaños comparten prefijos dentro de cada clave. Los tiempos dependen del equipo. Los circuitos diagonales de búsqueda aíslan la amplificación de amplitud; su coste no sustituye al del oráculo reversible secuencial.

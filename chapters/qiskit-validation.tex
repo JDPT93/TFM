@@ -5,7 +5,7 @@ La simulación de las amplitudes del registro de candidatos comprueba la búsque
 
 \subsection{Preparación y criterio de aceptación}
 
-Las pruebas se ejecutaron con Python 3.9.6, NumPy 2.0.2 y Qiskit 2.2.3, en un sistema de arquitectura ARM64. El programa conserva las versiones y las huellas SHA-256 de los tres módulos que producen el experimento. No se utilizó un procesador cuántico ni un modelo de ruido. La clase \texttt{Statevector} representa y evoluciona el estado puro del circuito \citep{ibmstatevector}; el resultado es una simulación ideal de las puertas especificadas.
+Las pruebas se ejecutaron con Python 3.9.6, NumPy 2.0.2 y Qiskit 2.2.3, en un sistema de arquitectura ARM64. El manifiesto conserva las versiones y las huellas SHA-256 de las constantes y funciones ejecutadas, agrupadas en cifrado, oráculo y protocolo. No se utilizó un procesador cuántico ni un modelo de ruido. La clase \texttt{Statevector} representa y evoluciona el estado puro del circuito \citep{ibmstatevector}; el resultado es una simulación ideal de las puertas especificadas.
 
 El registro de cuatro candidatos se prepara con Hadamard y el qubit de resultado en \(\ket{-}\). Los demás qubits comienzan en cero. Si \(a(k)=[A(k)\geq\theta]\), el estado esperado después de una llamada es
 \begin{equation}
