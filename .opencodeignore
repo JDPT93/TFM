@@ -1,0 +1,33 @@
+# .opencodeignore
+# Archivos que OpenCode no debe escanear ni indexar (sintaxis tipo .gitignore).
+# Se conservan las fuentes del TFM (.tex, .ipynb, .sty, .md), el logo y las
+# tablas pequeñas de results/*.tex que se incluyen en la memoria.
+
+# --- Artefactos de compilación LaTeX ---
+*.aux
+*.log
+*.toc
+*.lot
+*.lof
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+main.pdf
+
+# --- Cachés y entornos de Python ---
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+
+# --- Salidas intermedias generadas por los cuadernos ---
+notebooks/generated/
+/generated/
+
+# --- Registros experimentales grandes o reproducibles ---
+results/classical_reference.txt
+results/qiskit.json
+results/qiskit_searches.csv
+results/qiskit_execution.txt
+results/test_results.txt
